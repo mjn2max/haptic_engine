@@ -18,7 +18,7 @@ enum AppInfo {
         return "Version \(marketing) (\(build))"
     }
 
-    static let sourceCode = URL(string: "https://github.com/mjn2max/HapticEngine")!
+    static let sourceCode = URL(string: "https://github.com/mjn2max/haptic_engine")!
     /// What Xcode's Add Package Dependencies asks for: the repository.
     static let packageURL = sourceCode
 

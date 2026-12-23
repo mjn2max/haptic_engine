@@ -280,7 +280,9 @@ final class SearchUITests: XCTestCase {
 
         XCTAssertTrue(searchField.waitForExistence(timeout: 2))
         XCTAssertEqual(searchField.value as? String, "rain")
-        XCTAssertTrue(pattern("rain").exists)
+        // Many patterns match, so scrolling took the first ones off screen.
+        scrollList(.down)
+        XCTAssertTrue(pattern("rain").waitForExistence(timeout: 2))
         XCTAssertFalse(pattern("tick").exists)
     }
 

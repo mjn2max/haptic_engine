@@ -129,24 +129,24 @@ final class ActivityUITests: DemoUITestCase {
         let onDisk = ["-MockHaptics", "YES", "-patternFilter", "all", "-patternLayout", "list", "-favorites", "()"]
         launch(onDisk)
         clearActivityIfAny()
-        play("rain")
-        play("thunder")
+        play("success")
+        play("warning")
 
         launch(onDisk)
         openActivity()
-        XCTAssertTrue(activityRow("Thunder").waitForExistence(timeout: 3), "Saved entries load on launch")
-        XCTAssertTrue(activityRow("Rain").exists)
-        XCTAssertLessThan(activityRow("Thunder").frame.minY, activityRow("Rain").frame.minY, "Still newest first")
+        XCTAssertTrue(activityRow("Warning").waitForExistence(timeout: 3), "Saved entries load on launch")
+        XCTAssertTrue(activityRow("Success").exists)
+        XCTAssertLessThan(activityRow("Warning").frame.minY, activityRow("Success").frame.minY, "Still newest first")
         attachScreenshot("after relaunch")
 
         // A deletion is saved too.
-        swipeToDelete(activityRow("Rain"))
-        XCTAssertTrue(activityRow("Rain").waitForNonExistence(timeout: 3))
+        swipeToDelete(activityRow("Success"))
+        XCTAssertTrue(activityRow("Success").waitForNonExistence(timeout: 3))
         leaveActivity()
         launch(onDisk)
         openActivity()
-        XCTAssertTrue(activityRow("Thunder").waitForExistence(timeout: 3))
-        XCTAssertFalse(activityRow("Rain").exists, "The deleted entry stays deleted")
+        XCTAssertTrue(activityRow("Warning").waitForExistence(timeout: 3))
+        XCTAssertFalse(activityRow("Success").exists, "The deleted entry stays deleted")
         leaveActivity()
 
         clearActivityIfAny()

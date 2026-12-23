@@ -6,7 +6,7 @@ import android.os.Build
 
 /** What the menu says about the app: its version, and where the project lives. Mirrors `AppInfo.swift`. */
 object AppInfo {
-    const val SOURCE_CODE = "https://github.com/mjn2max/HapticEngine"
+    const val SOURCE_CODE = "https://github.com/mjn2max/haptic_engine"
 
     /** The line to add to a module's `build.gradle.kts`, for the library this demo was built with. */
     const val DEPENDENCY = "implementation(\"dev.codepassion:hapticengine:${BuildConfig.LIBRARY_VERSION}\")"

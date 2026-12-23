@@ -41,6 +41,8 @@ final class EndToEndJourneyUITests: DemoUITestCase {
         searchButton.tap()
         XCTAssertTrue(searchField.waitForExistence(timeout: 2))
         searchField.typeText("thunder")
+        // Before the results show, `play` would scroll to look for it, and scrolling an empty search closes it.
+        XCTAssertTrue(pattern("thunder").waitForExistence(timeout: 5))
         play("thunder")
         app.buttons["Cancel"].tap()
         XCTAssertTrue(filterButton.waitForExistence(timeout: 2))

@@ -71,14 +71,14 @@ class DemoUITestCase: XCTestCase {
     @discardableResult
     func reveal(_ rawValue: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let button = pattern(rawValue)
-        // Up the list, then down: the hundred built by hand, which tests use, are near the top, and at the
-        // top the first scroll finds the edge. Each way stops at the list's edge, found when a scroll no
-        // longer changes which patterns are laid out: a thousand patterns are too many to cross blindly.
+        // Up the list, then down: at the top the first scroll finds the edge, when a scroll no longer changes
+        // which patterns are laid out. Only for patterns within a few screens: four thousand are too many to
+        // cross, so tests use the first ones in Feedback, the top group, or filter to the group they need.
         let patterns = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pattern.'"))
         func laidOut() -> [String] { patterns.allElementsBoundByIndex.map(\.identifier) }
         for distance: CGFloat in [220, -220] {
             var scrolls = 0
-            while !(button.exists && button.isHittable) && scrolls < 80 {
+            while !(button.exists && button.isHittable) && scrolls < 15 {
                 let before = laidOut()
                 let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: distance < 0 ? 0.45 : 0.25))
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .fast, thenHoldForDuration: 0.1)

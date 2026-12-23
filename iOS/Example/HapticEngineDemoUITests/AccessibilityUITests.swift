@@ -24,14 +24,15 @@ final class AccessibilityUITests: DemoUITestCase {
 
     func testAFavoriteSaysSo() {
         launch()
-        reveal("rain")
-        XCTAssertFalse((pattern("rain").value as? String ?? "").contains("Favorite"))
-        toggleFavoriteFromContextMenu("rain")
-        XCTAssertTrue((pattern("rain").value as? String ?? "").contains("Favorite"), "The star is read out")
+        reveal("warning")
+        XCTAssertFalse((pattern("warning").value as? String ?? "").contains("Favorite"))
+        toggleFavoriteFromContextMenu("warning")
+        XCTAssertTrue((pattern("warning").value as? String ?? "").contains("Favorite"), "The star is read out")
     }
 
     func testThePlayingPatternSaysSo() {
-        launch()
+        // Complex is in Texture, far down the list of every pattern.
+        launch(Self.cleanState.map { $0 == "all" ? "category.texture" : $0 })
         play("complex")
         // Complex plays for six seconds, plenty to read it while playing.
         XCTAssertTrue((pattern("complex").value as? String ?? "").contains("Playing"))

@@ -6,40 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-- Android: all 4,000 patterns, the same as on iOS and in the same order, named as there with a capital
-  first letter: `HapticPattern.HeavyMetalHit` is iOS's `.heavyMetalHit`. They're copied from the iOS
-  patterns by `Android/scripts/export-patterns.sh`, and an iOS test fails if the two ever differ.
-- Android: `HapticPattern.events`, the taps and holds that make up a pattern, as `HapticPatternEvent`s
-  with their time and length in milliseconds, strength and sharpness, as on iOS.
-- Android demo: rebuilt to match the iOS demo: every pattern in a grid or list, search, a filter panel with
-  Favorites, Recent and every category, a now-playing bar that opens to the pattern's description,
-  timeline, numbers, events and similar patterns, a menu page, and a history grouped by day. Favorites,
-  the filter, the layout and the history are saved between launches.
-
-### Fixed
-- Android: a pattern whose taps land on a hold, such as a doorbell's "ding" over its ring, played later and
-  longer than it should as a waveform: each event was queued after the one before. Overlapping events now
-  play together, each on time, and a tap over a hold stands out from it.
-
-### Changed
-- Android: each pattern's vibration is built the first time it plays, rather than all of them when the
-  engine is created.
-
-## [1.0.0] - 2026-10-03
+## [1.0.0] - Unreleased
 
 ### Added
 - `stop()` on both platforms, to stop the pattern that is playing. It has a default implementation that
   does nothing, so existing conforming types and fakes keep compiling.
-- iOS: 3,990 more patterns, for 4,000 in all, iOS only for now; play them with `play(_:)`. Ninety are built
-  by hand: feedback, alerts, rhythm, texture, nature, mechanical and game patterns such as `toggleOn`,
-  `alarm`, `drumroll`, `purr`, `thunder`, `typewriter` and `coin`. The other 900 come in ten families of
-  ninety, each a variant at nine levels: impacts, tap counts, signals, meters, surfaces, waves, dynamics,
-  weather, machines and arcade, such as `heavyMetalHit`, `waltzAllegro` and `epicLevelUp`. The last 1,000
-  come in twenty families of fifty, each a motif at five levels, such as `hugeBark`, `quickFunk`,
-  `doubleMail` and `okInMorseSlow`, each tested to feel different from every other pattern. A further
-  1,000 join the seven built-in groups, such as `firmButton` in Feedback and `tripleGem` in Game, and
-  1,000 more are drawn at random from a fixed seed, such as `emberNebula`, all tested the same way.
+- 3,990 more patterns on both platforms, for 4,000 in all; play them with `play(_:)` on iOS and
+  `play(pattern)` on Android. The names and order are the same on both, with a capital first letter on
+  Android: `HapticPattern.HeavyMetalHit` is iOS's `.heavyMetalHit`.
+  - Ninety are built by hand: feedback, alerts, rhythm, texture, nature, mechanical and game patterns such
+    as `toggleOn`, `alarm`, `drumroll`, `purr`, `thunder`, `typewriter` and `coin`.
+  - 900 come in ten families of ninety, each a variant at nine levels: impacts, tap counts, signals, meters,
+    surfaces, waves, dynamics, weather, machines and arcade, such as `heavyMetalHit`, `waltzAllegro` and
+    `epicLevelUp`.
+  - 2,000 come in forty families of fifty, each a motif at five levels, such as `hugeBark`, `quickFunk`,
+    `doubleMail` and `okInMorseSlow`, and more for the seven built-in groups, such as `firmButton` in
+    Feedback and `tripleGem` in Game.
+  - 1,000 are drawn at random from a fixed seed, such as `emberNebula`.
+  - Every generated pattern is tested to feel different from every other.
+- Android's patterns are copied from the iOS ones by `Android/scripts/export-patterns.sh`, and an iOS test
+  fails if the two ever differ.
 - Android: apps can compile against SDK 33 or later; the library no longer asks for the SDK it was built
   with (36.1).
 - iOS demo: a filter panel in place of the filter menu: All, Favorites, Recent, the seven built-in groups and
@@ -55,8 +41,8 @@ All notable changes to this project are documented here. The format follows
   from a menu beside search, and star favorites from a pattern's context menu or the now-playing card.
   The filter, layout and favorites are remembered. The now-playing card moved to the bottom, and the
   layout picker and activity log into a menu at the top. The cards layout was removed; grid and list remain.
-- iOS: `HapticPattern.events`, the taps and holds that make up a pattern with their timing, strength and
-  sharpness, for showing or inspecting a pattern.
+- `HapticPattern.events`, the taps and holds that make up a pattern with their timing (seconds on iOS,
+  milliseconds on Android), strength and sharpness, for showing or inspecting a pattern.
 - iOS demo: the now-playing bar is always shown, one height in every state, with a tip before the first
   play and a warning on devices without haptics. Tap it or swipe it up to see the pattern's full
   description and a timeline of its taps and holds.
@@ -93,8 +79,9 @@ All notable changes to this project are documented here. The format follows
 - Public API tracking: `check` fails on unrecorded Android API changes, and iOS pull requests report API
   changes against the latest release.
 - Device testing checklist in `docs/device-testing.md`.
-- Demo apps for iOS (SwiftUI) and Android (Jetpack Compose) with the same screens: grid, card and list
-  layouts, a now-playing card, and an activity history with suggestions and swipe to delete.
+- Demo apps for iOS (SwiftUI) and Android (Jetpack Compose) with the same screens: every pattern in a grid
+  or list, search, a filter panel with Favorites, Recent and every category, a now-playing bar that opens to
+  the pattern's description, timeline and similar patterns, a menu page, and a history grouped by day.
 - Unit tests for the haptic patterns on both platforms.
 - CI for iOS and Android, and Dependabot updates.
 
@@ -125,14 +112,9 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - iOS: haptics now recover after the app is backgrounded or the haptic engine is reset.
 - iOS: removed a silent zero-strength tap at the start of the simple pattern.
-- iOS: reading any pattern's `duration` or `events` no longer builds every pattern's events first; each is
-  built the first time it's asked for.
-- iOS demo: on iPad the list could start partway down, with the first section under the navigation bar,
-  as the window opened at launch.
-- iOS demo: changing the layout in the filter menu now closes the menu, as picking a filter does.
 
 ### Removed
 - watchOS support. Core Haptics isn't available there, so the package doesn't build for watchOS.
 
-[Unreleased]: https://github.com/mjn2max/HapticEngine/compare/1.0.0...HEAD
-[1.0.0]: https://github.com/mjn2max/HapticEngine/releases/tag/1.0.0
+[Unreleased]: https://github.com/mjn2max/haptic_engine/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/mjn2max/haptic_engine/releases/tag/1.0.0

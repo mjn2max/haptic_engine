@@ -210,7 +210,7 @@ final class NowPlayingBarUITests: XCTestCase {
     }
 
     func testTheListScrollsClearOfTheSummary() {
-        relaunch(filter: "category.game")
+        relaunchWithAShortList()
         app.buttons["pattern.coin"].tap()
         header.tap()
         settle()
@@ -224,7 +224,7 @@ final class NowPlayingBarUITests: XCTestCase {
     }
 
     func testTheListRisesWithTheBarWhenScrolledToTheEnd() {
-        relaunch(filter: "category.game")
+        relaunchWithAShortList()
         app.buttons["pattern.coin"].tap()
         for _ in 1...4 { scrollList(by: -250) }
         settle()
@@ -238,7 +238,7 @@ final class NowPlayingBarUITests: XCTestCase {
     }
 
     func testTheListSettlesBackWhenTheBarCollapsesAtTheEnd() {
-        relaunch(filter: "category.game")
+        relaunchWithAShortList()
         app.buttons["pattern.coin"].tap()
         for _ in 1...4 { scrollList(by: -250) }
         settle()
@@ -358,9 +358,14 @@ final class NowPlayingBarUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    private func relaunch(filter: String, layout: String = "list") {
+    /// A dozen patterns, few enough to scroll to the end of: every group has fifty or more.
+    private func relaunchWithAShortList() {
+        relaunch(filter: "favorites", favorites: "(coin, powerUp, levelUp, jump, landing, hit, criticalHit, explosion, laser, shield, gameOver, victory)")
+    }
+
+    private func relaunch(filter: String, layout: String = "list", favorites: String = "()") {
         app.terminate()
-        app.launchArguments = ["-MockHaptics", "YES", "-ActivityInMemory", "YES", "-patternFilter", filter, "-patternLayout", layout, "-favorites", "()"]
+        app.launchArguments = ["-MockHaptics", "YES", "-ActivityInMemory", "YES", "-patternFilter", filter, "-patternLayout", layout, "-favorites", favorites]
         app.launch()
     }
 

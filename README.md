@@ -65,17 +65,19 @@ In Xcode choose **File › Add Package Dependencies…**, enter the URL below, a
 library to your app target:
 
 ```
-https://github.com/mjn2max/HapticEngine.git
+https://github.com/mjn2max/haptic_engine.git
 ```
 
 Or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mjn2max/HapticEngine.git", from: "1.0.0"),
+    .package(url: "https://github.com/mjn2max/haptic_engine.git", from: "1.0.0"),
 ],
 targets: [
-    .target(name: "MyApp", dependencies: ["HapticEngine"]),
+    .target(name: "MyApp", dependencies: [
+        .product(name: "HapticEngine", package: "haptic_engine"),
+    ]),
 ]
 ```
 
@@ -353,7 +355,7 @@ Haptics can't be felt in the iOS Simulator or most Android emulators. Use a phys
 ## Project structure
 
 ```
-HapticEngine/
+haptic_engine/
 ├── Package.swift            # Swift package manifest (must stay at the repo root)
 ├── iOS/
 │   ├── Sources/HapticEngine # Swift library
@@ -402,6 +404,10 @@ else; the tests check every new pattern still feels distinct from all the others
 descriptions, symbols and demo categories come from `iOS/Scripts/GeneratePatterns.swift`: after changing a
 name there, run `swift iOS/Scripts/GeneratePatterns.swift` from the repository root and commit what it
 writes. Renaming a family pattern changes the public API, and a test fails until it's acknowledged.
+
+Android has room for only about 100 more patterns: the `HapticPattern` enum's initializer is close to the
+JVM's 64 KB limit for one method, and past it the library won't compile. Adding more needs another design
+first.
 
 The Android public API is recorded in `Android/hapticengine/api/hapticengine.api`, and `check` fails if
 it changes without that file. After an intended API change, run `./gradlew :hapticengine:apiDump` and

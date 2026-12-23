@@ -14,34 +14,34 @@ final class PersistenceUITests: DemoUITestCase {
 
     func testFavoritesAreKeptInTheOrderStarred() {
         launch()
-        toggleFavoriteFromContextMenu("thunder")
+        toggleFavoriteFromContextMenu("warning")
         toggleFavoriteFromContextMenu("tick")
 
         launch(Self.savedOnly)
         chooseInFilterMenu("Favorites")
-        let thunder = pattern("thunder"), tick = pattern("tick")
-        XCTAssertTrue(thunder.waitForExistence(timeout: 2))
+        let warning = pattern("warning"), tick = pattern("tick")
+        XCTAssertTrue(warning.waitForExistence(timeout: 2))
         XCTAssertTrue(tick.exists)
-        XCTAssertFalse(pattern("rain").exists)
+        XCTAssertFalse(pattern("success").exists)
         // Reading order, row by row, in either layout: the saved one may be the grid.
         XCTAssertTrue(
-            (thunder.frame.minY, thunder.frame.minX) < (tick.frame.minY, tick.frame.minX),
-            "In the order they were starred: \(thunder.frame) before \(tick.frame)"
+            (warning.frame.minY, warning.frame.minX) < (tick.frame.minY, tick.frame.minX),
+            "In the order they were starred: \(warning.frame) before \(tick.frame)"
         )
         attachScreenshot("favorites after relaunch")
     }
 
     func testUnstarringRemovesItFromFavoritesAtOnceAndAfterRelaunch() {
         launch()
-        toggleFavoriteFromContextMenu("knock")
+        toggleFavoriteFromContextMenu("warning")
         chooseInFilterMenu("Favorites")
-        XCTAssertTrue(pattern("knock").waitForExistence(timeout: 2))
+        XCTAssertTrue(pattern("warning").waitForExistence(timeout: 2))
 
-        toggleFavoriteFromContextMenu("knock", expecting: "Remove from Favorites")
-        XCTAssertTrue(pattern("knock").waitForNonExistence(timeout: 2), "Gone from Favorites straight away")
+        toggleFavoriteFromContextMenu("warning", expecting: "Remove from Favorites")
+        XCTAssertTrue(pattern("warning").waitForNonExistence(timeout: 2), "Gone from Favorites straight away")
 
         launch(Self.savedOnly + ["-patternFilter", "favorites"])
-        XCTAssertFalse(pattern("knock").exists)
+        XCTAssertFalse(pattern("warning").exists)
     }
 
     func testTheFilterAndLayoutAreKept() {

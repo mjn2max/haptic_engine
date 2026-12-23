@@ -26,7 +26,7 @@ struct AppInfoTests {
 
     @Test func reportsAnIssueOnTheRepository() {
         let url = AppInfo.newIssue(body: "Hi & bye")
-        #expect(url.absoluteString.hasPrefix("https://github.com/mjn2max/HapticEngine/issues/new?body="))
+        #expect(url.absoluteString.hasPrefix("https://github.com/mjn2max/haptic_engine/issues/new?body="))
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         #expect(components?.queryItems?.first { $0.name == "body" }?.value == "Hi & bye")
     }
