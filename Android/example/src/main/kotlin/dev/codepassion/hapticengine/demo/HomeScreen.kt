@@ -48,7 +48,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,7 +91,6 @@ fun HomeScreen(viewModel: HapticDemoViewModel, onOpenMenu: () -> Unit, modifier:
     var isSearchOpen by rememberSaveable { mutableStateOf(false) }
     var isFilterOpen by remember { mutableStateOf(false) }
     var barOpenHeight by remember { mutableStateOf(0.dp) }
-    var barOpenness by remember { mutableFloatStateOf(0f) }
     val gridState = rememberLazyGridState()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -119,13 +117,21 @@ fun HomeScreen(viewModel: HapticDemoViewModel, onOpenMenu: () -> Unit, modifier:
     }
 
     // A new filter, or a search, starts at the top, not partway down: the patterns are all new.
-    LaunchedEffect(filter, search) { gridState.scrollToItem(0) }
+    // Not when they only come back, from another screen or a rotation: they keep their place.
+    val shown = "${filter.storageValue} ${search.hashCode()}"
+    var scrolledFor by rememberSaveable { mutableStateOf(shown) }
+    LaunchedEffect(shown) {
+        if (shown == scrolledFor) return@LaunchedEffect
+        scrolledFor = shown
+        gridState.scrollToItem(0)
+    }
     // Scrolling puts the keyboard away. With nothing typed, search simply closes.
     LaunchedEffect(gridState) {
         snapshotFlow { gridState.isScrollInProgress }.collect { scrolling ->
             if (!scrolling) return@collect
             keyboard?.hide()
-            if (isSearchOpen && search.isEmpty) isSearchOpen = false
+            // From the query, not `search`: this runs on from the first composition, and would keep that one's.
+            if (isSearchOpen && PatternSearch(query).isEmpty) isSearchOpen = false
         }
     }
     // Playing a result puts the keyboard away, so the now-playing bar can show it.
@@ -179,8 +185,8 @@ fun HomeScreen(viewModel: HapticDemoViewModel, onOpenMenu: () -> Unit, modifier:
                 NowPlayingBar(
                     viewModel = viewModel,
                     maxHeight = barMaxHeight,
+                    isSearching = isSearchOpen,
                     onOpenHeightChange = { barOpenHeight = it },
-                    onOpennessChange = { barOpenness = it },
                     // Docks from below as the patterns land, like a mini player arriving.
                     modifier = Modifier.navigationBarsPadding().launchRise(LaunchReveal.BAR_DELAY_MS, 60.dp),
                 )

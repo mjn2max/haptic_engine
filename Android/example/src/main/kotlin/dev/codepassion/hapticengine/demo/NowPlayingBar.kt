@@ -17,9 +17,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +33,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +53,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,6 +62,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,14 +139,14 @@ private val DetailsGap = 16.dp
  * @param maxHeight the tallest the bar may grow, so the top bar stays in sight above it.
  * @param onOpenHeightChange how much taller than collapsed the bar has settled, which the patterns can
  *   scroll past.
- * @param onOpennessChange how far it has opened, from 0 collapsed to 1 at the summary and above.
+ * @param isSearching whether search is open, whose results the full size leaves no room for.
  */
 @Composable
 fun NowPlayingBar(
     viewModel: HapticDemoViewModel,
     maxHeight: Dp,
+    isSearching: Boolean,
     onOpenHeightChange: (Dp) -> Unit,
-    onOpennessChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDemoColors.current
@@ -177,11 +182,9 @@ fun NowPlayingBar(
                 PlayerRow(
                     viewModel = viewModel,
                     maxHeight = maxHeight - BarMargin * 2 - BarVerticalPadding * 2,
+                    isSearching = isSearching,
                     onOpenHeightChange = onOpenHeightChange,
-                    onOpennessChange = {
-                        openness = it
-                        onOpennessChange(it)
-                    },
+                    onOpennessChange = { openness = it },
                 )
             } else if (!viewModel.isHapticsSupported) {
                 MessageRow(Icons.Rounded.Warning, DemoTint.Orange.color, "No Vibrator on This Device", "Tap a pattern to see how it plays.")
@@ -227,6 +230,7 @@ private fun MessageRow(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 private fun PlayerRow(
     viewModel: HapticDemoViewModel,
     maxHeight: Dp,
+    isSearching: Boolean,
     onOpenHeightChange: (Dp) -> Unit,
     onOpennessChange: (Float) -> Unit,
 ) {
@@ -265,15 +269,23 @@ private fun PlayerRow(
 
     // Measured, or the room changed: keep the settled size's height.
     LaunchedEffect(rowHeight, summaryEnd, maxPx) {
-        if (!isDragging && !height.isRunning) height.snapTo(heightOf(size))
+        when {
+            isDragging -> Unit
+            // Already on its way there: carry on to where it now is.
+            height.isRunning -> height.animateTo(heightOf(size))
+            else -> height.snapTo(heightOf(size))
+        }
     }
-    // A new filter means new patterns to look at, which the full size leaves no room for.
-    LaunchedEffect(viewModel.filter) {
+    // A new filter, or a search, means new patterns to look at, which the full size leaves no room for.
+    LaunchedEffect(viewModel.filter, isSearching) {
         if (size == BarSize.Full) settle(BarSize.Summary)
     }
     LaunchedEffect(size, rowHeight, summaryEnd, maxPx) {
         onOpenHeightChange(with(density) { (heightOf(size) - heightOf(BarSize.Collapsed)).coerceAtLeast(0f).toDp() })
     }
+    // The bar leaves while the keyboard is up, and comes back collapsed: the patterns get their room back.
+    val currentOnOpenHeightChange by rememberUpdatedState(onOpenHeightChange)
+    DisposableEffect(Unit) { onDispose { currentOnOpenHeightChange(0.dp) } }
     val openness = run {
         val range = heightOf(BarSize.Summary) - heightOf(BarSize.Collapsed)
         if (range <= 0f) 0f else ((height.value - heightOf(BarSize.Collapsed)) / range).coerceIn(0f, 1f)
@@ -669,20 +681,19 @@ private fun percent(value: Float): String = "${(value * 100).roundToInt()}%"
 private fun SimilarPatterns(pattern: HapticPattern, onPlay: (HapticPattern) -> Unit, modifier: Modifier = Modifier) {
     val card = LocalDemoColors.current.card
     val patterns = pattern.category.patterns
-    val scroll = rememberScrollState()
-    val density = LocalDensity.current
-    // Where each chip starts, to bring the one showing into view.
-    val starts = remember(pattern.category) { mutableMapOf<HapticPattern, Pair<Int, Int>>() }
+    // Opens at the one showing. Lazy, as a category can hold four hundred.
+    val row = remember(pattern.category) { LazyListState(firstVisibleItemIndex = patterns.indexOf(pattern).coerceAtLeast(0)) }
     LaunchedEffect(pattern) {
-        val (start, width) = starts[pattern] ?: return@LaunchedEffect
-        val viewport = scroll.viewportSize
+        val layout = row.layoutInfo
+        // Not laid out yet: it opens at the pattern.
+        if (layout.visibleItemsInfo.isEmpty()) return@LaunchedEffect
+        val chip = layout.visibleItemsInfo.firstOrNull { it.key == pattern.name }
         // Only as far as needed, so a tap never moves the row.
-        val target = when {
-            start < scroll.value -> start
-            start + width > scroll.value + viewport -> start + width - viewport
-            else -> return@LaunchedEffect
+        when {
+            chip == null -> row.animateScrollToItem(patterns.indexOf(pattern).coerceAtLeast(0))
+            chip.offset < 0 -> row.animateScrollBy(chip.offset.toFloat())
+            chip.offset + chip.size > layout.viewportEndOffset -> row.animateScrollBy((chip.offset + chip.size - layout.viewportEndOffset).toFloat())
         }
-        scroll.animateScrollTo(target)
     }
     Column(
         modifier
@@ -692,13 +703,12 @@ private fun SimilarPatterns(pattern: HapticPattern, onPlay: (HapticPattern) -> U
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SectionTitle("More in ${pattern.category.title}")
-        Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            patterns.forEach { similar ->
+        LazyRow(state = row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(patterns, key = { it.name }) { similar ->
                 val isSelected = similar == pattern
                 val tint = similar.tint
                 Row(
                     Modifier
-                        .onPlaced { starts[similar] = it.positionInParent().x.roundToInt() to it.size.width }
                         .heightIn(min = 36.dp)
                         .clip(CircleShape)
                         .background(if (isSelected) tint else tint.copy(alpha = 0.12f))

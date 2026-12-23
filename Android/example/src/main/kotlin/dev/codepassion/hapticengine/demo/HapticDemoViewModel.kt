@@ -1,5 +1,6 @@
 package dev.codepassion.hapticengine.demo
 
+import android.database.SQLException
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
@@ -66,7 +68,7 @@ class HapticDemoViewModel(
      * Newest first. Only records a pattern when it differs from the one before, so replays don't add
      * entries. Saved between launches.
      */
-    var log by mutableStateOf(activity.load())
+    var log by mutableStateOf(savedLog())
         private set
 
     /** The log split into days, for the history screen. Grouped when the log changes, not on every frame. */
@@ -128,7 +130,7 @@ class HapticDemoViewModel(
         if (log.firstOrNull()?.pattern != pattern) {
             val entry = LogEntry(UUID.randomUUID().mostSignificantBits, Instant.now(), pattern)
             updateLog((listOf(entry) + log).take(ActivityStore.LIMIT))
-            storageExecutor.execute { activity.add(entry) }
+            save { add(entry) }
             if (filter != PatternFilter.Recent) refreshRecentPatterns()
         }
         startPlayback(pattern, log.firstOrNull()?.id)
@@ -139,18 +141,41 @@ class HapticDemoViewModel(
 
     fun deleteEntry(entry: LogEntry) {
         updateLog(log.filter { it.id != entry.id })
-        storageExecutor.execute { activity.delete(entry.id) }
+        save { delete(entry.id) }
         refreshRecentPatterns()
     }
 
     fun clearLog() {
         updateLog(emptyList())
-        storageExecutor.execute { activity.deleteAll() }
+        save { deleteAll() }
         refreshRecentPatterns()
+    }
+
+    /** The saved log, or none if it can't be read, as when the disk is full: the app still works without it. */
+    private fun savedLog(): List<LogEntry> = try {
+        activity.load()
+    } catch (_: SQLException) {
+        emptyList()
+    }
+
+    /**
+     * Saves a change to the log, off the main thread. Nothing to recover should it fail, as when the disk is
+     * full: the log in memory is still right. Uncaught there, it would end the app.
+     */
+    private fun save(change: ActivityStore.() -> Unit) = storageExecutor.execute {
+        try {
+            activity.change()
+        } catch (_: SQLException) {
+        }
     }
 
     private fun updateLog(log: List<LogEntry>) {
         this.log = log
+        logDays = ActivityDay.group(log, zone())
+    }
+
+    /** Splits the log into days again, for the time zone having changed since. */
+    fun regroupLog() {
         logDays = ActivityDay.group(log, zone())
     }
 
@@ -174,7 +199,11 @@ class HapticDemoViewModel(
     }
 
     override fun onCleared() {
-        engine.stop()
+        // After any play still waiting its turn, which would otherwise start once the app is gone.
+        playbackExecutor.execute(engine::stop)
+        // Each view model has its own threads. They finish what they were given first.
+        (playbackExecutor as? ExecutorService)?.shutdown()
+        (storageExecutor as? ExecutorService)?.shutdown()
     }
 
     companion object {
@@ -190,15 +219,12 @@ class HapticDemoViewModel(
 /** The entries played on one day, newest first, under a header naming the day. Mirrors `ActivityDay` on iOS. */
 data class ActivityDay(val day: LocalDate, val entries: List<LogEntry>) {
     companion object {
-        /** Splits a log, newest first, into days, newest first. The log is in order, so each day is a run. */
-        fun group(log: List<LogEntry>, zone: ZoneId): List<ActivityDay> {
-            val days = mutableListOf<Pair<LocalDate, MutableList<LogEntry>>>()
-            for (entry in log) {
-                val day = entry.time.atZone(zone).toLocalDate()
-                if (days.lastOrNull()?.first == day) days.last().second += entry else days += day to mutableListOf(entry)
-            }
-            return days.map { (day, entries) -> ActivityDay(day, entries) }
-        }
+        /**
+         * Splits a log, newest first, into days, newest first. Each day once, even when setting the clock back
+         * has left its entries apart: the history keys its headers by day, and a list can't hold a key twice.
+         */
+        fun group(log: List<LogEntry>, zone: ZoneId): List<ActivityDay> =
+            log.groupBy { it.time.atZone(zone).toLocalDate() }.map { (day, entries) -> ActivityDay(day, entries) }
     }
 }
 

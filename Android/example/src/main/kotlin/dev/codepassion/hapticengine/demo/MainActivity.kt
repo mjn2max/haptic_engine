@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -73,6 +74,9 @@ fun DemoApp(engineOverride: HapticEngine? = null) {
     }
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var isMenuOpen by rememberSaveable { mutableStateOf(false) }
+    // Keeps the search and how far the patterns are scrolled while another screen covers them.
+    // Its key is text: with an enum, everything was lost when the system ended the app and restored it.
+    val savedScreens = rememberSaveableStateHolder()
     var revealStart by rememberSaveable { mutableStateOf<Long?>(null) }
     // Android has one vibrator, and any vibration cancels the one before: a tick from the screen would cut
     // a playing pattern short. On iOS the two mix. So the screen's own haptics wait until patterns end.
@@ -88,7 +92,7 @@ fun DemoApp(engineOverride: HapticEngine? = null) {
         if (!context.prefersReducedMotion() && viewModel.claimLaunchRipple()) LaunchRipple.play(context)
     }
     LaunchedEffect(isMenuOpen) { if (isMenuOpen) haptics.performHapticFeedback(HapticFeedbackType.ContextClick) }
-    BackHandler(enabled = screen != Screen.Home) { screen = if (screen == Screen.License) Screen.Home else Screen.Home }
+    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
 
     CompositionLocalProvider(LocalHapticFeedback provides haptics) {
     Box(Modifier.fillMaxSize()) {
@@ -106,7 +110,9 @@ fun DemoApp(engineOverride: HapticEngine? = null) {
         ) { shown ->
             when (shown) {
                 Screen.Home -> CompositionLocalProvider(LocalLaunchRevealStart provides revealStart) {
-                    HomeScreen(viewModel, onOpenMenu = { isMenuOpen = true })
+                    savedScreens.SaveableStateProvider("home") {
+                        HomeScreen(viewModel, onOpenMenu = { isMenuOpen = true })
+                    }
                 }
                 Screen.History -> ActivityScreen(viewModel, onBack = { screen = Screen.Home })
                 Screen.License -> LicenseScreen(onBack = { screen = Screen.Home })

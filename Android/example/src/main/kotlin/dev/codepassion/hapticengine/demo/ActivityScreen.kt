@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.codepassion.hapticengine.HapticPattern
 import java.time.LocalDate
 import java.time.ZoneId
@@ -136,7 +137,13 @@ private fun EntryList(viewModel: HapticDemoViewModel) {
     val listState = rememberLazyListState()
     // Scrolling closes an open row, as in system lists.
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) openEntry = null }
-    val today = LocalDate.now()
+    // Worked out again on coming back to the app, which may be another day, or another time zone.
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LifecycleResumeEffect(viewModel) {
+        today = LocalDate.now()
+        viewModel.regroupLog()
+        onPauseOrDispose {}
+    }
 
     LazyColumn(
         state = listState,

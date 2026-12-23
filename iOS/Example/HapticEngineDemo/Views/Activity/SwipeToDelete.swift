@@ -40,6 +40,9 @@ struct SwipeToDelete<Content: View>: View {
                     dragOffset = proposed < -width ? -width + (proposed + width) / 4 : proposed
                 } onEnd: { velocity in
                     settle(velocity: velocity)
+                } onCancel: {
+                    // Taken away by the system, not let go: never deletes.
+                    withAnimation(.snappy) { dragOffset = nil }
                 }
             )
             .sensoryFeedback(.impact(weight: .light), trigger: passesDeleteThreshold) { _, passes in passes }
@@ -96,6 +99,7 @@ private struct HorizontalPan: UIGestureRecognizerRepresentable {
     var allowsRightward: Bool
     var onChange: (CGFloat) -> Void
     var onEnd: (_ velocity: CGFloat) -> Void
+    var onCancel: () -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let pan = UIPanGestureRecognizer()
@@ -111,8 +115,10 @@ private struct HorizontalPan: UIGestureRecognizerRepresentable {
         switch recognizer.state {
         case .changed:
             onChange(recognizer.translation(in: recognizer.view).x)
-        case .ended, .cancelled:
+        case .ended:
             onEnd(recognizer.velocity(in: recognizer.view).x)
+        case .cancelled:
+            onCancel()
         default:
             break
         }

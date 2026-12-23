@@ -106,6 +106,12 @@ final class HapticDemoModel {
         refreshRecentPatterns()
     }
 
+    /// Splits the log into days again, for a new day or time zone having begun since: the activity screen may
+    /// still be showing "Today" for yesterday.
+    func regroupLog() {
+        logDays = ActivityDay.group(log)
+    }
+
     private func refreshRecentPatterns() {
         var seen = Set<HapticPattern>()
         recentPatterns = log.map(\.pattern).filter { seen.insert($0).inserted }

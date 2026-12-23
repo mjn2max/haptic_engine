@@ -81,7 +81,7 @@ struct PatternSearch: Equatable {
         }
     }
 
-    /// Each pattern's words, folded once rather than on every keystroke for all hundred patterns.
+    /// Each pattern's words, folded once rather than on every keystroke for all four thousand patterns.
     private static let index: [HapticPattern: [String]] = Dictionary(
         uniqueKeysWithValues: HapticPattern.allCases.map { pattern in
             (pattern, words(in: "\(pattern.title) \(pattern.subtitle) \(pattern.category.title)"))

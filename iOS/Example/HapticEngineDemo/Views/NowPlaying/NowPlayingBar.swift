@@ -48,6 +48,8 @@ struct NowPlayingBar: View {
     var bottomInset: CGFloat = 0
     /// The tallest the bar may grow, so the navigation bar stays in sight above it.
     var maxHeight: CGFloat = .infinity
+    /// Whether search is open, whose results the full size leaves no room for.
+    var isSearching = false
 
     @Environment(HapticDemoModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -71,6 +73,7 @@ struct NowPlayingBar: View {
                     playback: model.nowPlaying,
                     size: $size,
                     maxHeight: maxHeight - Self.verticalPadding * 2,
+                    isSearching: isSearching,
                     layout: layout
                 )
                 .onDisappear {

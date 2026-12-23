@@ -132,7 +132,7 @@ struct ContentView: View {
                 // Always at the bottom, within thumb reach, like the mini player in Music: play a pattern
                 // above, then replay or star it here without looking for it again.
                 .overlay(alignment: .bottom) {
-                    NowPlayingBar(layout: nowPlaying, bottomInset: bottomInset, maxHeight: nowPlayingMaxHeight)
+                    NowPlayingBar(layout: nowPlaying, bottomInset: bottomInset, maxHeight: nowPlayingMaxHeight, isSearching: isSearchFieldOpen)
                         // Docks from below as the patterns land, like a mini player arriving.
                         .launchReveal(delay: LaunchReveal.barDelay, distance: 60)
                     .opacity(isKeyboardVisible ? 0 : 1)
@@ -206,6 +206,10 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             isKeyboardVisible = false
         }
+        // Midnight, or a new time zone. Sent on coming back to the app if it happened meanwhile.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            model.regroupLog()
+        }
     }
 }
 
@@ -221,7 +225,8 @@ extension ContentView {
     private func closeMenu(then action: MenuView.Action?) {
         // Pushed at once, beneath the page, so it's uncovered as the page slides away rather than sliding
         // in after it.
-        if action == .showActivity {
+        // Once: the page can still be tapped as it slides away.
+        if action == .showActivity, path.isEmpty {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { path.append(.activity) }

@@ -308,6 +308,26 @@ final class NowPlayingBarUITests: XCTestCase {
         XCTAssertTrue(app.buttons["pattern.raindrop"].isHittable)
     }
 
+    /// Search needs the room too: at the full size its results stayed hidden.
+    func testSearchingAtTheFullSizeShowsTheResults() {
+        header.tap()
+        settle()
+        toggleFull.tap()
+        settle()
+        app.buttons["searchButton"].tap()
+        let field = app.textFields["searchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        // Typed before the keyboard is up, the text is lost.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("rain")
+        XCTAssertEqual(field.value as? String, "rain")
+        let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pattern.' AND label CONTAINS 'Rain'")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        settle()
+        attachScreenshot("searching from full size")
+        XCTAssertTrue(result.isHittable, "The results show, and can be tapped")
+    }
+
     /// Pulled down on its details rather than its header, the full size shrinks to the summary, which
     /// shows from its top: the description and timeline in full, the button that opens the rest below.
     func testPullingTheFullDetailsDownShowsTheWholeSummary() {
@@ -367,6 +387,8 @@ final class NowPlayingBarUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-MockHaptics", "YES", "-ActivityInMemory", "YES", "-patternFilter", filter, "-patternLayout", layout, "-favorites", favorites]
         app.launch()
+        // The bar slides in at launch. Until it has, a tap meant for it lands on the pattern behind.
+        settle()
     }
 
     private func settle() {

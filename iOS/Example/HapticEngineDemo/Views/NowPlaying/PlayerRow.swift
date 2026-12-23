@@ -23,12 +23,16 @@ struct PlayerRow: View {
     @Binding var size: NowPlayingBar.Size
     /// The tallest the row may grow, inside the bar's padding.
     let maxHeight: CGFloat
+    let isSearching: Bool
     let layout: NowPlayingLayout
 
     @Environment(HapticDemoModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// How far the finger has moved since the drag began: negative is up.
     @State private var dragTranslation: CGFloat = 0
+    /// Whether a finger is resizing the bar. Unlike the gesture's end, this also turns off when the system
+    /// takes the touch away, such as for a swipe home.
+    @GestureState private var isResizing = false
     @State private var rowHeight: CGFloat = 44
     /// Where the summary ends in the details, and where they all end.
     @State private var summaryEnd: CGFloat = 0
@@ -126,6 +130,20 @@ struct PlayerRow: View {
         .onChange(of: model.filter) {
             if size == .full { setSize(.summary) }
         }
+        // So does search, whose results would stay hidden behind it.
+        .onChange(of: isSearching) {
+            if isSearching, size == .full { setSize(.summary) }
+        }
+        // The system took the touch away, as when another app opens, so the drag never ended: settle where the
+        // bar was left, or the next tap on it does nothing. After this update, once an ordinary drag has had
+        // its end.
+        .onChange(of: isResizing) {
+            guard !isResizing else { return }
+            Task {
+                guard !isResizing, dragTranslation != 0 else { return }
+                settle(near: height(of: size) - dragTranslation)
+            }
+        }
         // Smaller than full, the details show from their top, so the summary shows its whole timeline.
         //
         // Not when they're pulled down past their top, as pulling them shrinks the bar: they're already
@@ -216,6 +234,7 @@ struct PlayerRow: View {
     /// the bar moves under the finger as it grows.
     private var resize: some Gesture {
         DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($isResizing) { _, isResizing, _ in isResizing = true }
             .onChanged { drag in
                 if dragTranslation == 0, size == .full { resizeStartScroll = scrollOffset }
                 showsDetails = true
@@ -229,23 +248,27 @@ struct PlayerRow: View {
                 }
             }
             .onEnded { drag in
-                let projected = height(of: size) - drag.predictedEndTranslation.height
-                let nearest = NowPlayingBar.Size.allCases.min {
-                    abs(height(of: $0) - projected) < abs(height(of: $1) - projected)
-                } ?? size
-                // Back to full: to where the details were. Smaller, `onChange(of: size)` scrolls the rest
-                // of the way to their top.
-                if nearest == .full, let start = resizeStartScroll, start > 0 {
-                    withAnimation(Self.scrollSnap) { scrollPosition.scrollTo(y: start) }
-                }
-                resizeStartScroll = nil
-                withAnimation(Self.snap) {
-                    size = nearest
-                    dragTranslation = 0
-                } completion: {
-                    releaseDetailsIfCollapsed()
-                }
+                settle(near: height(of: size) - drag.predictedEndTranslation.height)
             }
+    }
+
+    /// Ends a drag on the size nearest to `projected`, the height it would carry the bar to.
+    private func settle(near projected: CGFloat) {
+        let nearest = NowPlayingBar.Size.allCases.min {
+            abs(height(of: $0) - projected) < abs(height(of: $1) - projected)
+        } ?? size
+        // Back to full: to where the details were. Smaller, `onChange(of: size)` scrolls the rest of the way
+        // to their top.
+        if nearest == .full, let start = resizeStartScroll, start > 0 {
+            withAnimation(Self.scrollSnap) { scrollPosition.scrollTo(y: start) }
+        }
+        resizeStartScroll = nil
+        withAnimation(Self.snap) {
+            size = nearest
+            dragTranslation = 0
+        } completion: {
+            releaseDetailsIfCollapsed()
+        }
     }
 
     private func setSize(_ size: NowPlayingBar.Size) {

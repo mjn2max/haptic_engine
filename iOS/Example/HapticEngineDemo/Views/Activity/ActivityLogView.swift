@@ -283,22 +283,17 @@ struct ActivityDay: Identifiable {
     /// "Today", "Yesterday", the weekday within the week, then the date.
     var title: String { Self.title(for: id, now: .now) }
 
-    /// Splits a log, newest first, into days, newest first. The log is already in order, so each day
-    /// is a run of entries.
+    /// Splits a log, newest first, into days, newest first. Each day once, even when setting the clock back
+    /// has left its entries apart: a list can't show the same ID twice.
     static func group(_ log: [HapticDemoModel.LogEntry], calendar: Calendar = .current) -> [ActivityDay] {
-        var days: [ActivityDay] = []
-        var current: (start: Date, entries: [HapticDemoModel.LogEntry])?
+        var starts: [Date] = []
+        var entries: [Date: [HapticDemoModel.LogEntry]] = [:]
         for entry in log {
             let start = calendar.startOfDay(for: entry.date)
-            if current?.start == start {
-                current?.entries.append(entry)
-            } else {
-                if let current { days.append(ActivityDay(id: current.start, entries: current.entries)) }
-                current = (start, [entry])
-            }
+            if entries[start] == nil { starts.append(start) }
+            entries[start, default: []].append(entry)
         }
-        if let current { days.append(ActivityDay(id: current.start, entries: current.entries)) }
-        return days
+        return starts.map { ActivityDay(id: $0, entries: entries[$0, default: []]) }
     }
 
     static func title(for day: Date, now: Date, calendar: Calendar = .current) -> String {

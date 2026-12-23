@@ -100,6 +100,18 @@ struct ActivityDayTests {
         #expect(days.map(\.id) == [date(2, 0), date(1, 0)])
     }
 
+    /// Setting the clock back leaves a day's entries apart. It's still one day, under one header.
+    @Test func aDayIsListedOnceThoughTheClockWasSetBack() {
+        let log = [
+            Entry(date: date(2, 9), pattern: .tick),
+            Entry(date: date(1, 9), pattern: .coin),
+            Entry(date: date(2, 8), pattern: .rain),
+        ]
+        let days = ActivityDay.group(log, calendar: calendar)
+        #expect(days.map(\.id) == [date(2, 0), date(1, 0)])
+        #expect(days.first?.entries == [log[0], log[2]])
+    }
+
     @Test func namesRecentDaysInWords() {
         let now = date(2, 12)
         #expect(ActivityDay.title(for: date(2, 0), now: now, calendar: calendar) == "Today")

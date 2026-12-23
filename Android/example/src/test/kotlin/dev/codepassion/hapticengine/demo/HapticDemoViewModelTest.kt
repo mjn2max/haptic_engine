@@ -1,5 +1,7 @@
 package dev.codepassion.hapticengine.demo
 
+import android.database.SQLException
+import androidx.lifecycle.ViewModelStore
 import dev.codepassion.hapticengine.HapticEngine
 import dev.codepassion.hapticengine.HapticPattern
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +149,41 @@ class HapticDemoViewModelTest {
     }
 
     @Test
+    fun aLogThatCannotBeSavedIsKeptInMemory() {
+        val full = object : ActivityStore {
+            override fun load(): List<LogEntry> = throw SQLException()
+            override fun add(entry: LogEntry) = throw SQLException()
+            override fun delete(id: Long) = throw SQLException()
+            override fun deleteAll() = throw SQLException()
+        }
+        val model = model(full)
+        model.play(HapticPattern.Tick)
+        model.play(HapticPattern.Knock)
+        model.deleteEntry(model.log.first())
+        assertEquals(listOf(HapticPattern.Tick), model.log.map { it.pattern })
+        model.clearLog()
+        assertTrue(model.log.isEmpty())
+    }
+
+    @Test
+    fun leavingStopsWhateverWasStillWaitingToPlay() {
+        val waiting = mutableListOf<Runnable>()
+        val calls = mutableListOf<String>()
+        val engine = object : HapticEngine {
+            override val isHapticsSupported = true
+            override fun play(pattern: HapticPattern) { calls += "play" }
+            override fun stop() { calls += "stop" }
+        }
+        val owner = ViewModelStore()
+        val model = HapticDemoViewModel(engine, playbackExecutor = { waiting += it }, storageExecutor = { it.run() })
+        owner.put("model", model)
+        model.play(HapticPattern.Complex)
+        owner.clear()
+        waiting.forEach(Runnable::run)
+        assertEquals(listOf("play", "stop"), calls)
+    }
+
+    @Test
     fun loadsTheSavedLog() {
         store.add(LogEntry(1, Instant.parse("2026-10-01T10:00:00Z"), HapticPattern.Pulse))
         store.add(LogEntry(2, Instant.parse("2026-10-02T10:00:00Z"), HapticPattern.Tick))
@@ -172,6 +209,15 @@ class ActivityDayTest {
         val days = ActivityDay.group(log, ZoneOffset.UTC)
         assertEquals(listOf(LocalDate.parse("2026-10-08"), LocalDate.parse("2026-10-06")), days.map { it.day })
         assertEquals(listOf(3L, 2L), days.first().entries.map { it.id })
+    }
+
+    /** Setting the clock back leaves a day's entries apart. Listed twice, its header's key crashed the history. */
+    @Test
+    fun aDayIsListedOnceThoughTheClockWasSetBack() {
+        val log = listOf(entry(3, "2026-10-02T09:00:00Z"), entry(2, "2026-10-01T09:00:00Z"), entry(1, "2026-10-02T08:00:00Z"))
+        val days = ActivityDay.group(log, ZoneOffset.UTC)
+        assertEquals(listOf(LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 1)), days.map { it.day })
+        assertEquals(listOf(3L, 1L), days.first().entries.map { it.id })
     }
 
     @Test

@@ -110,9 +110,10 @@ fun PatternsView(
             horizontalArrangement = Arrangement.spacedBy(GRID_SPACING),
             verticalArrangement = Arrangement.spacedBy(if (layout == PatternLayout.Grid) GRID_SPACING else 0.dp),
             modifier = Modifier
+                // A list row is read across, name to length: on a tablet's whole width they sat far apart. Before
+                // filling, which would otherwise fix the width first.
+                .then(if (layout == PatternLayout.List) Modifier.align(Alignment.TopCenter).widthIn(max = 700.dp) else Modifier)
                 .fillMaxSize()
-                // A list row is read across, name to length: on a tablet's whole width they sat far apart.
-                .then(if (layout == PatternLayout.List) Modifier.widthIn(max = 700.dp).align(Alignment.TopCenter) else Modifier)
                 .testTag("patternList"),
         ) {
             if (sections.isEmpty()) {
