@@ -39,14 +39,19 @@ enum PatternCatalog {
         }
     }
 
+    /// The patterns `filter` shows, in order.
+    static func patterns(in filter: PatternFilter, favorites: [HapticPattern], recents: [HapticPattern] = []) -> [HapticPattern] {
+        switch filter {
+        case .all: HapticPattern.allCases
+        case .favorites: favorites
+        case .recent: recents
+        case .category(let category): category.patterns
+        }
+    }
+
     /// How many patterns `filter` shows.
     static func count(of filter: PatternFilter, favorites: [HapticPattern], recents: [HapticPattern] = []) -> Int {
-        switch filter {
-        case .all: HapticPattern.allCases.count
-        case .favorites: favorites.count
-        case .recent: recents.count
-        case .category(let category): category.patterns.count
-        }
+        patterns(in: filter, favorites: favorites, recents: recents).count
     }
 
     /// One section per category with a pattern that passes `include`, headed by its name and count.

@@ -48,6 +48,12 @@ class HapticDemoViewModel(
     ) {
         /** Keeps very short patterns, like Tick, on screen long enough to notice. */
         val displayMs: Long get() = maxOf(pattern.durationMs, MINIMUM_DISPLAY_MS)
+
+        /**
+         * Whether to offer Stop in place of Play Again. Not for short patterns: they're over before Stop could
+         * be reached, and someone tapping to feel one again and again would stop it instead.
+         */
+        val isStoppable: Boolean get() = pattern.durationMs >= MINIMUM_STOPPABLE_MS
     }
 
     val isHapticsSupported: Boolean get() = engine.isHapticsSupported
@@ -183,6 +189,23 @@ class HapticDemoViewModel(
         recentPatterns = log.map { it.pattern }.distinct()
     }
 
+    /**
+     * Plays a pattern at random from those the filter shows, never the one just played unless it's the only
+     * one. From every pattern when the filter shows none.
+     */
+    fun playRandom() {
+        val choices = PatternCatalog.patterns(filter, favorites, recentPatterns).ifEmpty { HapticPattern.entries }
+        play(choices.filter { it != lastPlayed }.randomOrNull() ?: choices.first())
+    }
+
+    /** Stops the pattern that's playing. It stays in the bar, to play again. */
+    fun stop() {
+        // After any play still waiting its turn, which would otherwise start once stopped.
+        playbackExecutor.execute(engine::stop)
+        playbackEnd?.cancel()
+        nowPlaying = null
+    }
+
     private fun startPlayback(pattern: HapticPattern, entryId: Long?) {
         playbackExecutor.execute { engine.play(pattern) }
 
@@ -208,6 +231,9 @@ class HapticDemoViewModel(
 
     companion object {
         const val MINIMUM_DISPLAY_MS = 600L
+
+        /** The shortest pattern worth stopping. */
+        const val MINIMUM_STOPPABLE_MS = 1_000L
         private val nextPlaybackId = AtomicLong()
 
         /** One thread that never keeps the process alive. */

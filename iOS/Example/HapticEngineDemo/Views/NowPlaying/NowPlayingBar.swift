@@ -9,8 +9,8 @@ import SwiftUI
 /// A floating bar pinned to the bottom, like the mini player in Music. It always shows one of:
 ///
 /// - **A tip**, before anything is played: how to play a pattern and how to keep one.
-/// - **The pattern last played**, with buttons to star it and play it again. It stays after the pattern
-///   ends, so the pattern can still be starred or replayed. While it plays, the icon bounces and a ring
+/// - **The pattern last played**, with buttons to star it and play it again, or stop it if it's long. It
+///   stays after the pattern ends, so the pattern can still be starred or replayed. While it plays, the icon bounces and a ring
 ///   fills around it; its colors never change. It opens to three sizes, like a sheet: see `Size`.
 /// - **A warning**, on a device without haptic hardware, where nothing can play.
 ///

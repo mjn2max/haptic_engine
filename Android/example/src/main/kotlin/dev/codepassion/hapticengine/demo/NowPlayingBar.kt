@@ -23,8 +23,10 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -41,10 +44,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.HorizontalDivider
@@ -78,9 +84,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -94,16 +101,18 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.codepassion.hapticengine.HapticPattern
 import dev.codepassion.hapticengine.HapticPatternEvent
-import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** How much of the pattern the bar shows, like a sheet's detents. */
 enum class BarSize {
@@ -131,13 +140,13 @@ private val DetailsGap = 16.dp
  * always shows one of:
  *
  * - **A tip**, before anything is played: how to play a pattern and how to keep one.
- * - **The pattern last played**, with buttons to star it and play it again. It stays after the pattern ends,
- *   so the pattern can still be starred or replayed. While it plays, a ring fills around its icon. It opens
+ * - **The pattern last played**, with buttons to star it and play it again, or stop it if it's long. It
+ *   stays after the pattern ends, so the pattern can still be starred or replayed. While it plays, a ring fills around its icon. It opens
  *   to three sizes, like a sheet: see [BarSize].
  * - **A warning**, on a device without a vibrator, where nothing can play.
  *
  * @param maxHeight the tallest the bar may grow, so the top bar stays in sight above it.
- * @param onOpenHeightChange how much taller than collapsed the bar has settled, which the patterns can
+ * @param onOpenHeightChange how much taller than [BarCollapsedHeight] the bar has settled, which the patterns can
  *   scroll past.
  * @param isSearching whether search is open, whose results the full size leaves no room for.
  */
@@ -242,7 +251,9 @@ private fun PlayerRow(
     val maxPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
 
     var size by remember { mutableStateOf(BarSize.Collapsed) }
-    var rowHeight by remember { mutableIntStateOf(with(density) { 44.dp.roundToPx() }) }
+    // The text's height, once that's more than the row's own, as large text is.
+    val minRowHeight = with(density) { 44.dp.roundToPx() }
+    var rowHeight by remember { mutableIntStateOf(minRowHeight) }
     // Where the summary ends in the details, and where they all end.
     var summaryEnd by remember { mutableFloatStateOf(0f) }
     val gapPx = with(density) { DetailsGap.toPx() }
@@ -281,7 +292,7 @@ private fun PlayerRow(
         if (size == BarSize.Full) settle(BarSize.Summary)
     }
     LaunchedEffect(size, rowHeight, summaryEnd, maxPx) {
-        onOpenHeightChange(with(density) { (heightOf(size) - heightOf(BarSize.Collapsed)).coerceAtLeast(0f).toDp() })
+        onOpenHeightChange(with(density) { (heightOf(size) - minRowHeight).coerceAtLeast(0f).toDp() })
     }
     // The bar leaves while the keyboard is up, and comes back collapsed: the patterns get their room back.
     val currentOnOpenHeightChange by rememberUpdatedState(onOpenHeightChange)
@@ -326,7 +337,7 @@ private fun PlayerRow(
         Column(Modifier.padding(start = 12.dp, end = 6.dp, top = BarVerticalPadding, bottom = BarVerticalPadding)) {
             Row(
                 Modifier
-                    .onSizeChanged { rowHeight = it.height }
+                    .height(with(density) { rowHeight.toDp() })
                     .then(drag),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -341,7 +352,11 @@ private fun PlayerRow(
                         val target = BarSize.entries.getOrNull(size.ordinal + if (larger) 1 else -1)
                         if (target != null) settle(target)
                     },
-                    modifier = Modifier.weight(1f),
+                    // Free of the row's height, which follows from it: held to it, large text was cut off.
+                    modifier = Modifier
+                        .weight(1f)
+                        .wrapContentHeight(unbounded = true)
+                        .onSizeChanged { rowHeight = maxOf(it.height, minRowHeight) },
                 )
                 val isFavorite = viewModel.isFavorite(pattern)
                 IconButton(onClick = { viewModel.toggleFavorite(pattern) }) {
@@ -351,8 +366,10 @@ private fun PlayerRow(
                         tint = if (isFavorite) DemoTint.Yellow.color else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { viewModel.play(pattern) }) {
-                    Icon(Icons.Rounded.Replay, contentDescription = "Play Again")
+                // Plays the pattern again, or stops it while it plays, if it's long enough to.
+                val isStop = playback?.isStoppable == true
+                IconButton(onClick = { if (isStop) viewModel.stop() else viewModel.play(pattern) }, modifier = Modifier.testTag("playButton")) {
+                    Icon(if (isStop) Icons.Rounded.Stop else Icons.Rounded.Replay, contentDescription = if (isStop) "Stop" else "Play Again")
                 }
             }
             // Only built while open or opening: built collapsed, they'd cost every play a rebuild nobody sees.
@@ -375,6 +392,7 @@ private fun PlayerRow(
                             playback = playback,
                             isFull = size == BarSize.Full,
                             onToggleFull = { settle(if (size == BarSize.Full) BarSize.Summary else BarSize.Full) },
+                            onSurprise = viewModel::playRandom,
                             onSummaryEnd = { summaryEnd = it },
                         )
                     }
@@ -483,7 +501,7 @@ private fun Grabber(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * What the open bar adds. The summary first: the full description, and a timeline to compare with what's
- * felt. Then, in the full size: the numbers and each event. Mirrors `PatternDetails.swift`.
+ * felt. Then, in the full size: its code, the numbers and each event. Mirrors `PatternDetails.swift`.
  */
 @Composable
 private fun PatternDetails(
@@ -491,6 +509,7 @@ private fun PatternDetails(
     playback: HapticDemoViewModel.Playback?,
     isFull: Boolean,
     onToggleFull: () -> Unit,
+    onSurprise: () -> Unit,
     onSummaryEnd: (Float) -> Unit,
 ) {
     val tint = pattern.tint
@@ -509,21 +528,62 @@ private fun PatternDetails(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .clip(CircleShape)
-                .background(tint.copy(alpha = 0.12f))
-                .clickable(onClick = onToggleFull)
-                .onPlaced { onSummaryEnd(it.positionInParent().y + it.size.height + with(density) { 12.dp.toPx() }) }
-                .testTag("toggleFullDetails"),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+                .height(IntrinsicSize.Min)
+                .onPlaced { onSummaryEnd(it.positionInParent().y + it.size.height + with(density) { 12.dp.toPx() }) },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(if (isFull) "Fewer Details" else "More Details", color = tint, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(6.dp))
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp).rotate(chevron))
+            DetailsButton(if (isFull) "Fewer Details" else "More Details", tint, onToggleFull, Modifier.weight(1f).testTag("toggleFullDetails")) {
+                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp).rotate(chevron))
+            }
+            // Here rather than in the patterns, so it can be tapped again and again, each pattern's description
+            // and timeline showing as it plays.
+            DetailsButton("Surprise Me", tint, onSurprise, Modifier.weight(1f).testTag("surpriseMe")) {
+                Icon(Icons.Rounded.Casino, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
         }
+        PatternCode(pattern, tint)
         PatternStats(pattern, tint)
         EventList(events, tint)
+    }
+}
+
+/** A capsule in the pattern's color, sharing the row's width. */
+@Composable
+private fun DetailsButton(title: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
+    Row(
+        modifier
+            .fillMaxHeight()
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.12f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = tint, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+        icon()
+    }
+}
+
+/** The line of code that plays the pattern, copied with a tap: what someone who likes it needs next. */
+@Composable
+private fun PatternCode(pattern: HapticPattern, tint: Color) {
+    val context = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(tint.copy(alpha = 0.08f))
+            .clickable(onClickLabel = "Copy Code", role = Role.Button) { pattern.copyCode(context) }
+            .padding(12.dp)
+            .testTag("copyCode"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(pattern.code, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+        Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
     }
 }
 

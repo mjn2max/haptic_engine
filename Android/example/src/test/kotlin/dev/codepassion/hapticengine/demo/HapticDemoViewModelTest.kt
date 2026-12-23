@@ -33,6 +33,11 @@ class HapticDemoViewModelTest {
         override fun play(pattern: HapticPattern) {
             played += pattern
         }
+
+        var stops = 0
+        override fun stop() {
+            stops++
+        }
     }
 
     private val engine = SpyEngine()
@@ -79,6 +84,44 @@ class HapticDemoViewModelTest {
         model.replay(tick)
         assertEquals(listOf(HapticPattern.Knock, HapticPattern.Tick), model.log.map { it.pattern })
         assertEquals(tick.id, model.nowPlaying?.entryId)
+    }
+
+    @Test
+    fun stoppingEndsThePlaybackAndKeepsThePatternInTheBar() {
+        val model = model()
+        model.play(HapticPattern.Thunder)
+        assertEquals(true, model.nowPlaying?.isStoppable)
+        model.stop()
+        assertEquals(1, engine.stops)
+        assertNull(model.nowPlaying)
+        assertEquals(HapticPattern.Thunder, model.lastPlayed)
+        // Too short to reach Stop: Play Again stays.
+        model.play(HapticPattern.Tick)
+        assertEquals(false, model.nowPlaying?.isStoppable)
+    }
+
+    @Test
+    fun aRandomPatternComesFromTheFilterAndIsNeverTheLastPlayed() {
+        val model = model()
+        model.selectFilter(PatternFilter.Favorites)
+        // Nothing to pick from: any pattern.
+        model.playRandom()
+        assertEquals(1, engine.played.size)
+
+        model.toggleFavorite(HapticPattern.Tick)
+        model.play(HapticPattern.Tick)
+        engine.played.clear()
+        // The only one, so it repeats.
+        model.playRandom()
+        assertEquals(listOf(HapticPattern.Tick), engine.played)
+        model.toggleFavorite(HapticPattern.Coin)
+        repeat(4) { model.playRandom() }
+        assertEquals(listOf("Tick", "Coin", "Tick", "Coin", "Tick"), engine.played.map { it.name })
+    }
+
+    @Test
+    fun codeNamesThePatternAsTheLibraryDoes() {
+        assertEquals("engine.play(HapticPattern.HeavyMetalHit)", HapticPattern.HeavyMetalHit.code)
     }
 
     @Test

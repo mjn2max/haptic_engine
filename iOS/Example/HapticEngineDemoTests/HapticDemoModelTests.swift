@@ -124,6 +124,53 @@ struct HapticDemoModelTests {
         #expect(model.nowPlaying?.pattern == .tick)
     }
 
+    // MARK: Stopping
+
+    @Test func stoppingEndsThePlaybackAndKeepsThePatternInTheBar() {
+        let model = makeModel()
+        model.play(.thunder)
+        model.stop()
+        #expect(plays == [.thunder])
+        #expect(engine.stops == 1)
+        #expect(model.nowPlaying == nil)
+        #expect(model.lastPlayed == .thunder)
+        #expect(model.log.map(\.pattern) == [.thunder])
+    }
+
+    @Test func offersStopOnlyForPatternsLongEnoughToReachIt() {
+        #expect(HapticPattern.thunder.duration >= 1)
+        #expect(HapticDemoModel.Playback(pattern: .thunder).isStoppable)
+        #expect(!HapticDemoModel.Playback(pattern: .tick).isStoppable)
+    }
+
+    // MARK: Surprise Me
+
+    @Test func aRandomPatternComesFromTheFilterAndIsNeverTheLastPlayed() {
+        let model = makeModel()
+        model.toggleFavorite(.tick)
+        model.toggleFavorite(.coin)
+        model.filter = .favorites
+        model.play(.tick)
+        for _ in 0..<6 { model.playRandom() }
+        #expect(plays == [.tick, .coin, .tick, .coin, .tick, .coin, .tick])
+    }
+
+    @Test func aRandomPatternRepeatsTheOnlyOneShowing() {
+        let model = makeModel()
+        model.toggleFavorite(.coin)
+        model.filter = .favorites
+        model.playRandom()
+        model.playRandom()
+        #expect(plays == [.coin, .coin])
+    }
+
+    @Test func aRandomPatternComesFromThemAllWhenTheFilterIsEmpty() {
+        let model = makeModel()
+        model.filter = .favorites
+        model.playRandom()
+        #expect(plays.count == 1)
+    }
+
     // MARK: Log
 
     @Test func logsOnlyChangesOfPattern() {

@@ -27,21 +27,64 @@ final class NowPlayingBarUITests: XCTestCase {
 
     func testTapOpensTheSummaryAndTapsAgainToClose() {
         let collapsedTop = header.frame.minY
-        header.tap()
+        header.tapMiddle()
         XCTAssertTrue(toggleFull.waitForExistence(timeout: 2))
         settle()
         attachScreenshot("summary")
         XCTAssertLessThan(header.frame.minY, collapsedTop - 100)
         XCTAssertEqual(toggleFull.label, "More Details")
 
-        header.tap()
+        header.tapMiddle()
         settle()
         XCTAssertEqual(header.frame.minY, collapsedTop, accuracy: 2)
         XCTAssertTrue(app.buttons["pattern.tick"].isHittable)
     }
 
+    func testStopEndsALongPatternAndOffersToPlayItAgain() throws {
+        app.terminate()
+        // The longest, at 6 seconds, so it's still playing however slowly the test runs.
+        app.launchArguments += ["-patternFilter", "favorites", "-favorites", "(complex)"]
+        app.launch()
+        let play = app.buttons["playButton"]
+        let long = app.buttons["pattern.complex"]
+        XCTAssertTrue(long.waitForExistence(timeout: 5))
+        long.tap()
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 2))
+        play.tap()
+        XCTAssertEqual(play.label, "Play Again")
+        XCTAssertNotEqual(header.value as? String, "Playing")
+    }
+
+    func testSurpriseMePlaysAnotherPatternAndKeepsTheBarOpen() {
+        header.tapMiddle()
+        let surprise = app.buttons["surpriseMe"]
+        XCTAssertTrue(surprise.waitForExistence(timeout: 2))
+        settle()
+        let before = header.label
+        surprise.tap()
+        let changed = NSPredicate(format: "label != %@", before)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: changed, evaluatedWith: header)], timeout: 3), .completed)
+        settle()
+        attachScreenshot("surprise")
+        XCTAssertTrue(surprise.isHittable, "Ready to tap again")
+        XCTAssertEqual(toggleFull.label, "More Details")
+    }
+
+    func testCopyCodeConfirmsTheCopy() {
+        header.tapMiddle()
+        settle()
+        toggleFull.tap()
+        settle()
+        let copy = app.buttons["copyCode"]
+        XCTAssertEqual(copy.value as? String, "engine.play(.error)")
+        copy.tap()
+        let copied = NSPredicate(format: "value == 'Copied'")
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: copied, evaluatedWith: copy)], timeout: 3), .completed)
+        attachScreenshot("copied")
+    }
+
     func testMoreDetailsOpensTheFullSizeBelowTheNavigationBar() {
-        header.tap()
+        header.tapMiddle()
         settle()
         let summaryTop = header.frame.minY
         toggleFull.tap()
@@ -93,7 +136,7 @@ final class NowPlayingBarUITests: XCTestCase {
     }
 
     func testFullDetailsScrollWithoutResizing() {
-        header.tap()
+        header.tapMiddle()
         settle()
         toggleFull.tap()
         settle()
@@ -107,7 +150,7 @@ final class NowPlayingBarUITests: XCTestCase {
     }
 
     func testPlayingSimilarPatternsKeepsTheFullSizeAndRowInPlace() {
-        header.tap()
+        header.tapMiddle()
         settle()
         toggleFull.tap()
         settle()
@@ -131,7 +174,7 @@ final class NowPlayingBarUITests: XCTestCase {
         app.buttons["pattern.rain"].tap()
         settle()
         let collapsed = header.frame.minY
-        header.tap()
+        header.tapMiddle()
         settle()
         let summaryToggleTop = toggleFull.frame.minY
         let summaryTop = header.frame.minY
@@ -153,7 +196,7 @@ final class NowPlayingBarUITests: XCTestCase {
     func testPlayingSimilarPatternsAtTheEndStaysAtTheEnd() throws {
         relaunch(filter: "category.nature")
         app.buttons["pattern.rain"].tap()
-        header.tap()
+        header.tapMiddle()
         settle()
         toggleFull.tap()
         settle()
@@ -187,11 +230,11 @@ final class NowPlayingBarUITests: XCTestCase {
         let top = first.frame.minY
         // By tap and button.
         for _ in 1...3 {
-            header.tap()
+            header.tapMiddle()
             settle()
             toggleFull.tap()
             settle()
-            header.tap()
+            header.tapMiddle()
             settle()
             XCTAssertEqual(first.frame.minY, top, accuracy: 1)
         }
@@ -212,7 +255,7 @@ final class NowPlayingBarUITests: XCTestCase {
     func testTheListScrollsClearOfTheSummary() {
         relaunchWithAShortList()
         app.buttons["pattern.coin"].tap()
-        header.tap()
+        header.tapMiddle()
         settle()
         // Above the bar, which covers the middle of the screen.
         for _ in 1...4 { scrollList(by: -250) }
@@ -230,7 +273,7 @@ final class NowPlayingBarUITests: XCTestCase {
         settle()
         let showAll = app.buttons["showAll"]
         XCTAssertTrue(showAll.isHittable)
-        header.tap()
+        header.tapMiddle()
         settle()
         attachScreenshot("opened while scrolled to the end")
         XCTAssertTrue(showAll.isHittable)
@@ -245,10 +288,10 @@ final class NowPlayingBarUITests: XCTestCase {
         let showAll = app.buttons["showAll"]
         let endBottom = showAll.frame.maxY
         // Up past the summary to the full size and back, then from the summary alone.
-        for open in [{ self.header.tap(); self.settle(); self.toggleFull.tap() }, { self.header.tap() }] {
+        for open in [{ self.header.tapMiddle(); self.settle(); self.toggleFull.tap() }, { self.header.tapMiddle() }] {
             open()
             settle()
-            header.tap()
+            header.tapMiddle()
             settle()
             attachScreenshot("collapsed at the end")
             // Back where it was, against the collapsed bar, not floating above a gap.
@@ -265,11 +308,11 @@ final class NowPlayingBarUITests: XCTestCase {
             XCTAssertTrue(first.waitForExistence(timeout: 2))
             let top = first.frame.minY
             first.tap()
-            header.tap()
+            header.tapMiddle()
             settle()
             toggleFull.tap()
             settle()
-            header.tap()
+            header.tapMiddle()
             settle()
             attachScreenshot("\(layout) collapsed after full")
             XCTAssertEqual(first.frame.minY, top, accuracy: 2, layout)
@@ -289,7 +332,7 @@ final class NowPlayingBarUITests: XCTestCase {
     func testPickingAFilterAtTheFullSizeShowsTheSummary() {
         relaunch(filter: "category.game")
         app.buttons["pattern.coin"].tap()
-        header.tap()
+        header.tapMiddle()
         settle()
         let summaryTop = header.frame.minY
         toggleFull.tap()
@@ -310,7 +353,7 @@ final class NowPlayingBarUITests: XCTestCase {
 
     /// Search needs the room too: at the full size its results stayed hidden.
     func testSearchingAtTheFullSizeShowsTheResults() {
-        header.tap()
+        header.tapMiddle()
         settle()
         toggleFull.tap()
         settle()
@@ -333,7 +376,7 @@ final class NowPlayingBarUITests: XCTestCase {
     func testPullingTheFullDetailsDownShowsTheWholeSummary() {
         relaunch(filter: "category.nature")
         app.buttons["pattern.rain"].tap()
-        header.tap()
+        header.tapMiddle()
         settle()
         let summaryToggleTop = toggleFull.frame.minY
         for (scrolled, fast) in [(false, false), (false, true), (true, false), (true, true)] {

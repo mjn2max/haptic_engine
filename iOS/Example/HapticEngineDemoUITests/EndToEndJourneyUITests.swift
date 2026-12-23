@@ -21,13 +21,13 @@ final class EndToEndJourneyUITests: DemoUITestCase {
         XCTAssertTrue(nowPlaying.label.contains("Success"), "The bar names the pattern: \(nowPlaying.label)")
 
         // Open the summary, star it from the bar, close it.
-        nowPlaying.tap()
+        nowPlaying.tapMiddle()
         let star = app.buttons["Add to Favorites"]
         XCTAssertTrue(star.waitForExistence(timeout: 3))
         star.tap()
         XCTAssertTrue(app.buttons["Remove from Favorites"].waitForExistence(timeout: 2))
         attachScreenshot("2 starred from the bar")
-        nowPlaying.tap()
+        nowPlaying.tapMiddle()
 
         // Favorites shows just that pattern, then the token clears the filter.
         chooseInFilterMenu("Favorites")
@@ -75,7 +75,7 @@ final class EndToEndJourneyUITests: DemoUITestCase {
         // Back home, the grid and the bar are as they were left.
         leaveActivity()
         XCTAssertTrue(pattern("tick").exists)
-        XCTAssertTrue(app.buttons["Play Again"].exists)
+        XCTAssertTrue(app.buttons["playButton"].exists)
         attachScreenshot("5 back home")
     }
 }

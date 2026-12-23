@@ -99,7 +99,7 @@ struct PlayerRow: View {
             HStack(spacing: 4) {
                 header
                 favoriteButton
-                replayButton
+                playButton
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = $0 }
             // Out to the bar's edges, so a tap or drag anywhere on the collapsed bar works, as in Music.
@@ -379,15 +379,19 @@ struct PlayerRow: View {
         .accessibilityLabel(isFavorite ? "Remove from Favorites" : "Add to Favorites")
     }
 
-    private var replayButton: some View {
-        Button {
-            model.play(pattern)
+    /// Plays the pattern again, or stops it while it plays, if it's long enough to.
+    private var playButton: some View {
+        let isStop = playback?.isStoppable == true
+        return Button {
+            if isStop { model.stop() } else { model.play(pattern) }
         } label: {
-            Image(systemName: "arrow.counterclockwise")
+            Image(systemName: isStop ? "stop.fill" : "arrow.counterclockwise")
                 .foregroundStyle(.primary)
+                .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(BarButtonStyle())
-        .accessibilityLabel("Play Again")
+        .accessibilityLabel(isStop ? "Stop" : "Play Again")
+        .accessibilityIdentifier("playButton")
     }
 }
 

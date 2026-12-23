@@ -340,7 +340,8 @@ Each platform has a demo app, built the same way on both, to feel every pattern 
 4,000 in a grid or list, search them by name or description, filter by group, and star favorites (touch and
 hold a pattern, or tap the star in the now-playing bar) to find them again under **Favorites**, or find the
 ones you played under **Recent** and **History**. The now-playing bar opens to show the pattern's
-description, a timeline of its taps and holds, and similar patterns to try.
+description, a timeline of its taps and holds, and similar patterns to try. **Surprise Me** there plays a
+random pattern from those showing, and **Copy Code** gives you the line that plays the one you like.
 
 - **iOS:** open `iOS/Example/HapticEngineDemo.xcodeproj`. To run on an iPhone, copy
   `iOS/Example/Config/Signing.local.xcconfig.template` to `Signing.local.xcconfig` and set your Team ID.

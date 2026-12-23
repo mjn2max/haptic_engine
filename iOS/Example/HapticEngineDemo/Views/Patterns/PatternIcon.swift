@@ -73,6 +73,7 @@ private struct PatternActions: ViewModifier {
             .contextMenu {
                 Button("Play", systemImage: "play") { model.play(pattern) }
                 Button(favoriteTitle, systemImage: isFavorite ? "star.slash" : "star", action: toggleFavorite)
+                Button("Copy Code", systemImage: "doc.on.doc") { pattern.copyCode() }
             }
             .accessibilityAction(named: favoriteTitle, toggleFavorite)
             .accessibilityIdentifier("pattern.\(pattern.rawValue)")

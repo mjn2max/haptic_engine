@@ -31,6 +31,12 @@ extension HapticPattern {
         }
     }
 
+    /// The line of code that plays it.
+    var code: String { "engine.play(.\(rawValue))" }
+
+    /// Copies `code`, to paste into an app.
+    @MainActor func copyCode() { UIPasteboard.general.string = code }
+
     /// The original ten keep their own colors, with feedback in traffic-light colors. The rest take their
     /// category's color, so related patterns read as a group.
     var tint: Color {

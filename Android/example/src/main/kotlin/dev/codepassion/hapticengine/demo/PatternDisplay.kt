@@ -1,5 +1,10 @@
 package dev.codepassion.hapticengine.demo
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
@@ -25,6 +30,18 @@ val HapticPattern.category: PatternCategory get() = details.category
 /** [HapticPattern.durationMs] for display, such as "Instant", "250 ms" or "1.5 s", as on iOS. */
 val HapticPattern.durationText: String
     get() = formatDuration(durationMs)
+
+/** The line of code that plays it. */
+val HapticPattern.code: String
+    get() = "engine.play(HapticPattern.$name)"
+
+/** Copies [code], to paste into an app. Android 13 and later confirm a copy themselves; before, this does. */
+fun HapticPattern.copyCode(context: Context) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Haptic pattern", code))
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+    }
+}
 
 fun formatDuration(durationMs: Long): String {
     if (durationMs < 50) return "Instant"

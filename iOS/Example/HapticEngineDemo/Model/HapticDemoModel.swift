@@ -28,6 +28,8 @@ final class HapticDemoModel {
     struct Playback: Identifiable {
         /// Keeps very short patterns, like `.tick`, on screen long enough to notice.
         static let minimumDisplayDuration: TimeInterval = 0.6
+        /// The shortest pattern worth stopping.
+        static let minimumStoppableDuration: TimeInterval = 1
 
         let id = UUID()
         let pattern: HapticPattern
@@ -36,6 +38,9 @@ final class HapticDemoModel {
         let start = Date()
 
         var displayDuration: TimeInterval { max(pattern.duration, Self.minimumDisplayDuration) }
+        /// Whether to offer Stop in place of Play Again. Not for short patterns: they're over before Stop
+        /// could be reached, and someone tapping to feel one again and again would stop it instead.
+        var isStoppable: Bool { pattern.duration >= Self.minimumStoppableDuration }
     }
 
     /// The most entries the log keeps; the oldest go first.
@@ -153,6 +158,24 @@ final class HapticDemoModel {
     /// under the user's finger.
     func replay(_ entry: LogEntry) {
         startPlayback(entry.pattern, entryID: entry.id)
+    }
+
+    /// Plays a pattern at random from those the filter shows, never the one just played unless it's the
+    /// only one. From every pattern when the filter shows none.
+    func playRandom() {
+        let shown = PatternCatalog.patterns(in: filter, favorites: favorites, recents: recentPatterns)
+        let choices = shown.isEmpty ? HapticPattern.allCases : shown
+        guard let pattern = choices.filter({ $0 != lastPlayed }).randomElement() ?? choices.first else { return }
+        play(pattern)
+    }
+
+    /// Stops the pattern that's playing. It stays in the bar, to play again.
+    func stop() {
+        let engine = engine
+        // After any play still waiting its turn, which would otherwise start once stopped.
+        playbackQueue.async { engine.stop() }
+        playbackEndTask?.cancel()
+        nowPlaying = nil
     }
 
     private func startPlayback(_ pattern: HapticPattern, entryID: LogEntry.ID?) {

@@ -7,7 +7,7 @@ import HapticEngine
 import SwiftUI
 
 /// What the open bar adds. The summary first: the full description, and a timeline to compare with
-/// what's felt. Then, in the full size: the numbers, each event, and similar patterns to try next.
+/// what's felt. Then, in the full size: its code, the numbers, each event, and similar patterns to try next.
 ///
 /// Equatable on what it shows, so dragging the bar, which updates its container every frame, leaves the
 /// timeline, numbers and events alone. The action and binding always lead to the same place.
@@ -18,6 +18,9 @@ struct PatternDetails: View, Equatable {
     let toggleFull: () -> Void
     /// Where the summary ends, with the button that opens the rest: the summary size's height.
     @Binding var summaryEnd: CGFloat
+
+    @Environment(HapticDemoModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     nonisolated private static let space = "details"
 
@@ -39,25 +42,36 @@ struct PatternDetails: View, Equatable {
                 .fixedSize(horizontal: false, vertical: true)
 
             // Peeks out at the bottom of the summary, so there's plainly more, and one tap reaches it.
-            Button(action: toggleFull) {
-                HStack(spacing: 6) {
-                    Text(isFull ? "Fewer Details" : "More Details")
-                    Image(systemName: "chevron.up")
-                        .imageScale(.small)
-                        .rotationEffect(.degrees(isFull ? 180 : 0))
+            let row = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            row {
+                Button(action: toggleFull) {
+                    HStack(spacing: 6) {
+                        Text(isFull ? "Fewer Details" : "More Details")
+                        Image(systemName: "chevron.up")
+                            .imageScale(.small)
+                            .rotationEffect(.degrees(isFull ? 180 : 0))
+                    }
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(pattern.tint)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(pattern.tint.opacity(0.12), in: .capsule)
-                .contentShape(.capsule)
+                .accessibilityIdentifier("toggleFullDetails")
+
+                // Here rather than in the patterns, so it can be tapped again and again, each pattern's
+                // description and timeline showing as it plays.
+                Button { model.playRandom() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "dice")
+                            .imageScale(.small)
+                        Text("Surprise Me")
+                    }
+                }
+                .accessibilityHint("Plays a random pattern from those showing.")
+                .accessibilityIdentifier("surpriseMe")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("toggleFullDetails")
+            .buttonStyle(DetailsButtonStyle(tint: pattern.tint))
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY + 12 } action: {
                 summaryEnd = $0
             }
 
+            PatternCode(pattern: pattern)
             PatternStats(pattern: pattern)
             EventList(pattern: pattern)
         }
@@ -74,6 +88,65 @@ struct PatternDetails: View, Equatable {
         if taps > 0 { parts.append(taps == 1 ? "1 tap" : "\(taps) taps") }
         if holds > 0 { parts.append(holds == 1 ? "1 hold" : "\(holds) holds") }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A capsule in the pattern's color, sharing the row's width.
+private struct DetailsButtonStyle: ButtonStyle {
+    let tint: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(tint)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(tint.opacity(0.12), in: .capsule)
+            .contentShape(.capsule)
+            .opacity(configuration.isPressed ? 0.5 : 1)
+    }
+}
+
+/// The line of code that plays the pattern, copied with a tap: what someone who likes it needs next.
+private struct PatternCode: View {
+    let pattern: HapticPattern
+
+    /// The pattern whose code was just copied, which shows a checkmark for a moment.
+    @State private var copied: HapticPattern?
+
+    var body: some View {
+        let isCopied = copied == pattern
+        Button {
+            pattern.copyCode()
+            copied = pattern
+        } label: {
+            HStack(spacing: 8) {
+                Text(pattern.code)
+                    .font(.footnote.monospaced())
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(pattern.tint)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .padding(12)
+            .frame(minHeight: 44)
+            .background(pattern.tint.opacity(0.08), in: .rect(cornerRadius: 14))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy, value: isCopied)
+        .accessibilityLabel("Copy Code")
+        .accessibilityValue(isCopied ? "Copied" : pattern.code)
+        .accessibilityIdentifier("copyCode")
+        .task(id: copied) {
+            guard copied != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            copied = nil
+        }
     }
 }
 

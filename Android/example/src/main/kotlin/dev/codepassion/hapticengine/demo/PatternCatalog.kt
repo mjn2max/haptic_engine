@@ -110,14 +110,18 @@ object PatternCatalog {
         }
     }
 
+    /** The patterns [filter] shows, in order. */
+    fun patterns(filter: PatternFilter, favorites: List<HapticPattern>, recents: List<HapticPattern> = emptyList()): List<HapticPattern> =
+        when (filter) {
+            PatternFilter.All -> HapticPattern.entries
+            PatternFilter.Favorites -> favorites
+            PatternFilter.Recent -> recents
+            is PatternFilter.Category -> filter.category.patterns
+        }
+
     /** How many patterns [filter] shows. */
     fun count(filter: PatternFilter, favorites: List<HapticPattern>, recents: List<HapticPattern> = emptyList()): Int =
-        when (filter) {
-            PatternFilter.All -> HapticPattern.entries.size
-            PatternFilter.Favorites -> favorites.size
-            PatternFilter.Recent -> recents.size
-            is PatternFilter.Category -> filter.category.patterns.size
-        }
+        patterns(filter, favorites, recents).size
 
     /** One section per category with a pattern that passes [include], headed by its name and count. */
     private fun categorySections(include: (HapticPattern) -> Boolean): List<PatternSection> =

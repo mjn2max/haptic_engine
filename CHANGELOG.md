@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
   fails if the two ever differ.
 - Android: apps can compile against SDK 33 or later; the library no longer asks for the SDK it was built
   with (36.1).
+- Demos: Stop, while a pattern of a second or more plays; Surprise Me, for a random pattern from those
+  showing; and Copy Code, for the line that plays a pattern.
 - iOS demo: a filter panel in place of the filter menu: All, Favorites, Recent, the seven built-in groups and
   the ten pattern families as tiles with their counts, all in sight at once. A sheet on iPhone, a popover on
   iPad.

@@ -63,7 +63,7 @@ final class LayoutUITests: DemoUITestCase {
     func testTheFullSizeLeavesNoLargeGapOnTallScreens() {
         launch()
         play("error")
-        nowPlaying.tap()
+        nowPlaying.tapMiddle()
         let toggle = app.buttons["Fewer Details"].exists ? app.buttons["Fewer Details"] : app.buttons["More Details"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 3))
         toggle.tap()

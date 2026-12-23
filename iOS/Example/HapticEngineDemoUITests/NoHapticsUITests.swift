@@ -33,7 +33,7 @@ final class NoHapticsUITests: DemoUITestCase {
         XCTAssertFalse(app.staticTexts["No Haptics on This Device"].exists)
 
         // Its details and timeline open as on an iPhone.
-        nowPlaying.tap()
+        nowPlaying.tapMiddle()
         XCTAssertTrue(app.descendants(matching: .any)["Timeline"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Three strong taps in quick succession"].exists)
         attachScreenshot("pattern shown without haptics")

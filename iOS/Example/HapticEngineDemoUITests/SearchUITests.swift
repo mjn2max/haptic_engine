@@ -263,7 +263,7 @@ final class SearchUITests: XCTestCase {
         searchField.typeText("rain")
         pattern("rain").tap()
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 2), "Playing puts the keyboard away")
-        XCTAssertTrue(app.buttons["Play Again"].waitForExistence(timeout: 2), "The bar shows the pattern")
+        XCTAssertTrue(app.buttons["playButton"].waitForExistence(timeout: 2), "The bar shows the pattern")
         XCTAssertEqual(searchField.value as? String, "rain", "The search stays")
         XCTAssertTrue(pattern("raindrop").exists)
         XCTAssertFalse(pattern("tick").exists)

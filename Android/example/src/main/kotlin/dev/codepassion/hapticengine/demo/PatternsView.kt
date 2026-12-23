@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
@@ -50,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -292,6 +294,7 @@ private fun PatternActions(
     content: @Composable (Modifier) -> Unit,
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val favoriteTitle = if (isFavorite) "Remove from Favorites" else "Add to Favorites"
     val actions = Modifier
@@ -320,6 +323,10 @@ private fun PatternActions(
             MenuItem(favoriteTitle, if (isFavorite) Icons.Rounded.StarOutline else Icons.Rounded.Star) {
                 isMenuOpen = false
                 onToggleFavorite()
+            }
+            MenuItem("Copy Code", Icons.Rounded.ContentCopy) {
+                isMenuOpen = false
+                pattern.copyCode(context)
             }
         }
     }

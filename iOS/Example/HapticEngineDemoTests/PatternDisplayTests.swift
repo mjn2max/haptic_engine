@@ -96,4 +96,13 @@ struct PatternDisplayTests {
         #expect(PatternIcon.accessibilityValue(isPlaying: false, isFavorite: true, detail: "150 ms") == "Favorite, 150 ms")
         #expect(PatternIcon.accessibilityValue(isPlaying: true, isFavorite: false, detail: "150 ms") == "Playing")
     }
+
+    @Test func codeNamesThePatternAsTheLibraryDoes() {
+        #expect(HapticPattern.heavyMetalHit.code == "engine.play(.heavyMetalHit)")
+    }
+
+    @MainActor @Test func copyingPutsTheCodeOnThePasteboard() {
+        HapticPattern.coin.copyCode()
+        #expect(UIPasteboard.general.string == "engine.play(.coin)")
+    }
 }

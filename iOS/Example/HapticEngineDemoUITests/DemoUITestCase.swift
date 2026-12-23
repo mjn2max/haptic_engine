@@ -182,3 +182,11 @@ class DemoUITestCase: XCTestCase {
         add(attachment)
     }
 }
+
+extension XCUIElement {
+    /// Taps the element's middle. For the now-playing bar: `tap()` now and then chose the corner of its frame
+    /// instead, which is outside the bar's rounded shape, and played the pattern there.
+    func tapMiddle() {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+}

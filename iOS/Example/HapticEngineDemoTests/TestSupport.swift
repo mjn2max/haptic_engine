@@ -12,15 +12,21 @@ import Synchronization
 final class SpyEngine: HapticEngineProtocol {
     let isHapticsSupported: Bool
     private let played = Mutex<[HapticPattern]>([])
+    private let stopped = Mutex(0)
 
     init(isHapticsSupported: Bool = true) {
         self.isHapticsSupported = isHapticsSupported
     }
 
     var plays: [HapticPattern] { played.withLock { $0 } }
+    var stops: Int { stopped.withLock { $0 } }
 
     func play(_ pattern: HapticPattern) {
         played.withLock { $0.append(pattern) }
+    }
+
+    func stop() {
+        stopped.withLock { $0 += 1 }
     }
 }
 
