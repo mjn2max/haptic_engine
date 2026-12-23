@@ -33,12 +33,16 @@ android {
 }
 
 // Publishes the release variant with sources and javadoc jars, as Maven Central requires. Coordinates and POM
-// details are in gradle.properties. The release workflow provides the Maven Central credentials and signing
-// key as `ORG_GRADLE_PROJECT_*` environment variables; without a key, local publishing stays unsigned.
+// details are in gradle.properties. `scripts/release.sh` signs with the gpg key named by `signing.gnupg.keyName`;
+// the release workflow passes a key in `signingInMemoryKey`. Without either, local publishing stays unsigned.
 mavenPublishing {
     publishToMavenCentral(automaticRelease = false)
-    if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+    val signsWithGpg = providers.gradleProperty("signing.gnupg.keyName").isPresent
+    if (signsWithGpg || providers.gradleProperty("signingInMemoryKey").isPresent) {
         signAllPublications()
+    }
+    if (signsWithGpg) {
+        extensions.configure<SigningExtension> { useGpgCmd() }
     }
 }
 

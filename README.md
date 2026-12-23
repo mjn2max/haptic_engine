@@ -366,6 +366,7 @@ haptic_engine/
 │   ├── example/             # Jetpack Compose demo app
 │   └── scripts/             # Copies the iOS patterns to Android
 ├── docs/                    # Device testing checklist
+├── scripts/                 # Release script
 └── .github/                 # CI and Dependabot
 ```
 
@@ -420,9 +421,29 @@ number: a git tag such as `1.2.0` (no `v` prefix) is the Swift package version, 
 `VERSION_NAME` in `Android/gradle.properties` matches it. Changes are listed in
 [CHANGELOG.md](CHANGELOG.md).
 
-To release, set `VERSION_NAME`, add a `## [x.y.z]` section to the changelog, and push the tag. The release
-workflow checks the versions match, publishes the Android library to Maven Central for review at
-central.sonatype.com, and creates the GitHub release from the changelog.
+### Releasing
+
+Releases are made from a Mac, with Xcode, Android Studio, the [GitHub CLI](https://cli.github.com) and
+`gpg` (`brew install gnupg`). GitHub Actions is off for this repository, so pushing a tag by hand releases
+only the Swift package.
+
+Once per Mac, add these to `~/.gradle/gradle.properties`, never to this repository:
+
+```properties
+# A user token from central.sonatype.com
+mavenCentralUsername=
+mavenCentralPassword=
+# The ID of your GPG key, whose public half is on keyserver.ubuntu.com
+signing.gnupg.keyName=
+```
+
+For each release:
+
+1. Set `VERSION_NAME`, and add a dated `## [x.y.z] - YYYY-MM-DD` section to the changelog.
+2. Run `scripts/release.sh check x.y.z`, which tests both platforms and publishes nothing. Commit and push.
+3. Run `scripts/release.sh publish x.y.z`. It checks everything again, asks you to confirm, uploads the
+   Android library, pushes the tag and drafts the GitHub release.
+4. Release the deployment at central.sonatype.com, then publish the draft GitHub release.
 
 ## Contributing
 
