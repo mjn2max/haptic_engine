@@ -28,8 +28,6 @@ struct PatternsView: View {
     @State private var scrollTop: CGFloat?
     /// Whether the patterns have been scrolled by hand. Until then, they're kept at their top.
     @State private var hasScrolled = false
-    /// The widest the list grows, so a row's name and length stay within one glance.
-    private static let readableWidth: CGFloat = 700
 
     var body: some View {
         let search = PatternSearch(query)
@@ -50,7 +48,7 @@ struct PatternsView: View {
             .equatable()
             // A list row is read across, name to length: on an iPad's whole width they sat far apart.
             // The grid fills the width with more tiles instead.
-            .frame(maxWidth: layout == .list ? Self.readableWidth : .infinity)
+            .frame(maxWidth: layout == .list ? ReadableWidth.maximum : .infinity)
             .frame(maxWidth: .infinity)
             .padding([.horizontal, .bottom])
             // Just clear of the fade below the navigation bar, so at rest nothing's faded.

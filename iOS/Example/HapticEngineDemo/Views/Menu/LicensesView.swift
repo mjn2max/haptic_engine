@@ -21,6 +21,7 @@ struct LicensesView: View {
                     .font(.footnote)
             }
         }
+        .readableListWidth()
         .navigationTitle("License")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -107,8 +107,10 @@ struct ActivityLogView: View {
                     }
                 }
             }
-            .padding()
             .animation(.snappy, value: model.log.first?.id)
+            .frame(maxWidth: ReadableWidth.maximum)
+            .frame(maxWidth: .infinity)
+            .padding()
         }
         // Scrolling closes an open row, as in system lists.
         .onScrollPhaseChange { _, phase in

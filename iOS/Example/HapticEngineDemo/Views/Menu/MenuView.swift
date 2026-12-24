@@ -117,6 +117,7 @@ struct MenuView: View {
                 footer
             }
             .contentMargins(.top, 8, for: .scrollContent)
+            .readableListWidth()
             // No title while the header shows the app's name; once it's scrolled away, the bar takes it.
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 70

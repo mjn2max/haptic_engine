@@ -54,6 +54,7 @@ final class LayoutUITests: DemoUITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let window = app.windows.firstMatch.frame
         try XCTSkipIf(window.width < window.height, "This device keeps portrait")
+        try XCTSkipIf(window.height > 600, "An iPad has room for the summary")
         play("tick")
         nowPlaying.tapMiddle()
         let surprise = app.buttons["surpriseMe"]
@@ -66,6 +67,24 @@ final class LayoutUITests: DemoUITestCase {
         nowPlaying.tapMiddle()
         Thread.sleep(forTimeInterval: 0.8)
         XCTAssertTrue(pattern("tick").isHittable, "Closed again")
+    }
+
+    /// So are the menu's and History's, which an iPad stretched from edge to edge.
+    func testTheMenuAndHistoryKeepAReadableWidth() throws {
+        launch()
+        try XCTSkipIf(app.windows.firstMatch.frame.width < 740, "No wider than the limit")
+        play("tick")
+        appMenu.tap()
+        XCTAssertTrue(menuActivity.waitForExistence(timeout: 2))
+        attachScreenshot("wide, menu")
+        XCTAssertLessThanOrEqual(menuActivity.frame.width, 700)
+        XCTAssertEqual(menuActivity.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 30)
+        menuActivity.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tick'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot("wide, history")
+        XCTAssertLessThanOrEqual(row.frame.width, 700)
     }
 
     /// A list row is read across: on a wide screen it stops at a readable width rather than spanning it.
@@ -113,7 +132,11 @@ final class LayoutUITests: DemoUITestCase {
 
         // The last family, at the far end.
         let electronics = app.buttons["filter.category.electronics"]
-        for _ in 0..<10 where !electronics.isHittable { app.swipeUp() }
+        // On the panel itself: on iPad it's a popover, away from the middle of the screen.
+        let start = done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: 330))
+        for _ in 0..<12 where !electronics.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)))
+        }
         XCTAssertTrue(electronics.isHittable, "The last family can be scrolled to")
         XCTAssertEqual(electronics.value as? String, "50 patterns")
         attachScreenshot("filter panel, families")

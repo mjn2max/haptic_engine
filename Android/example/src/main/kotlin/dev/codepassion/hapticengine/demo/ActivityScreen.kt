@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -148,7 +149,8 @@ private fun EntryList(viewModel: HapticDemoViewModel) {
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        // No wider than the pattern list, for the same reason: a row is read across.
+        modifier = Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 700.dp).fillMaxWidth().navigationBarsPadding(),
     ) {
         days.forEachIndexed { dayIndex, day ->
             item(key = "day-${day.day}") {
@@ -315,9 +317,13 @@ fun LicenseScreen(onBack: () -> Unit) {
         Column(
             Modifier
                 .padding(padding)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(16.dp)
+                // Lines of prose any longer are hard to follow.
+                .wrapContentWidth()
+                .widthIn(max = 700.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GroupHeader("HapticEngine", Modifier.semantics { heading() })
