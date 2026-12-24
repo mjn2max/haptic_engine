@@ -68,6 +68,11 @@ struct PatternCatalogTests {
         #expect(Set(patterns(sections(query: "game"))).isSuperset(of: HapticPattern.Category.game.patterns))
     }
 
+    @Test(arguments: ["heavyMetalHit", "HeavyMetalHit", ".heavyMetalHit", "engine.play(.heavyMetalHit)", "HapticPattern.heavyMetalHit"])
+    func searchFindsAPatternByItsCode(query: String) {
+        #expect(patterns(sections(query: query)) == [.heavyMetalHit])
+    }
+
     @Test func searchLooksBeyondTheFilter() {
         #expect(patterns(sections(.favorites, query: "thunder")).contains(.thunder))
         #expect(patterns(sections(.category(.game), query: "thunder")).contains(.thunder))

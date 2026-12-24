@@ -60,6 +60,14 @@ class PatternCatalogTest {
 
 class PatternSearchTest {
     @Test
+    fun findsAPatternByItsCode() {
+        for (query in listOf("heavyMetalHit", "HeavyMetalHit", "HapticPattern.HeavyMetalHit", "engine.play(HapticPattern.HeavyMetalHit)")) {
+            val found = HapticPattern.entries.filter(PatternSearch(query)::matches)
+            assertEquals(query, listOf(HapticPattern.HeavyMetalHit), found)
+        }
+    }
+
+    @Test
     fun matchesWordStartsInNameDescriptionOrCategory() {
         assertTrue(PatternSearch("succ").matches(HapticPattern.Success))
         assertTrue(PatternSearch("SUCCESS").matches(HapticPattern.Success))

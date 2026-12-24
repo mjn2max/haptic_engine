@@ -104,6 +104,16 @@ class DemoUITestCase: XCTestCase {
         )
     }
 
+    /// Scrolls the open bar's details until `element` is well inside them.
+    func revealInDetails(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let bottom = app.windows.firstMatch.frame.maxY - 30
+        for _ in 0..<8 where !element.isHittable || element.frame.maxY > bottom {
+            let start = nowPlaying.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: 110))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -80)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTAssertTrue(element.isHittable && element.frame.maxY <= bottom, "In reach: \(element.frame)", file: file, line: line)
+    }
+
     /// Deletes an activity row with a long, fast swipe across it, as a person deletes in one move.
     func swipeToDelete(_ row: XCUIElement) {
         let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))

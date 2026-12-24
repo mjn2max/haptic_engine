@@ -337,7 +337,7 @@ engine restarts by itself when the app comes back.
 ## Demo apps
 
 Each platform has a demo app, built the same way on both, to feel every pattern before you use it: browse all
-4,000 in a grid or list, search them by name or description, filter by group, and star favorites (touch and
+4,000 in a grid or list, search them by name, description or code name, filter by group, and star favorites (touch and
 hold a pattern, or tap the star in the now-playing bar) to find them again under **Favorites**, or find the
 ones you played under **Recent** and **History**. The now-playing bar opens to show the pattern's
 description, a timeline of its taps and holds, and similar patterns to try. **Surprise Me** there plays a

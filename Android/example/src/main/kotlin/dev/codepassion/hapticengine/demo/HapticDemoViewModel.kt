@@ -100,6 +100,9 @@ class HapticDemoViewModel(
 
     private var playbackEnd: Job? = null
 
+    /** Whether a pattern that offered Stop ended just now, and a finger may be on its way there. */
+    private var hasJustEnded = false
+
     init {
         refreshRecentPatterns()
     }
@@ -198,11 +201,21 @@ class HapticDemoViewModel(
         play(choices.filter { it != lastPlayed }.randomOrNull() ?: choices.first())
     }
 
+    /**
+     * What the bar's button does: stops a pattern long enough to, and otherwise plays the last one again. A tap
+     * that comes just as the pattern ends was meant to stop it, so it doesn't start it over.
+     */
+    fun stopOrPlayAgain() {
+        val last = lastPlayed ?: return
+        if (nowPlaying?.isStoppable == true) stop() else if (!hasJustEnded) play(last)
+    }
+
     /** Stops the pattern that's playing. It stays in the bar, to play again. */
     fun stop() {
         // After any play still waiting its turn, which would otherwise start once stopped.
         playbackExecutor.execute(engine::stop)
         playbackEnd?.cancel()
+        hasJustEnded = false
         nowPlaying = null
     }
 
@@ -214,10 +227,15 @@ class HapticDemoViewModel(
         val playback = Playback(pattern, entryId)
         nowPlaying = playback
         lastPlayed = pattern
+        hasJustEnded = false
         playbackEnd?.cancel()
         playbackEnd = viewModelScope.launch {
             delay(playback.displayMs)
             nowPlaying = null
+            if (!playback.isStoppable) return@launch
+            hasJustEnded = true
+            delay(LATE_STOP_GRACE_MS)
+            hasJustEnded = false
         }
     }
 
@@ -234,6 +252,9 @@ class HapticDemoViewModel(
 
         /** The shortest pattern worth stopping. */
         const val MINIMUM_STOPPABLE_MS = 1_000L
+
+        /** How long after a pattern ends a tap still means Stop. */
+        const val LATE_STOP_GRACE_MS = 350L
         private val nextPlaybackId = AtomicLong()
 
         /** One thread that never keeps the process alive. */

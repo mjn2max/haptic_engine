@@ -30,6 +30,8 @@ final class HapticDemoModel {
         static let minimumDisplayDuration: TimeInterval = 0.6
         /// The shortest pattern worth stopping.
         static let minimumStoppableDuration: TimeInterval = 1
+        /// How long after a pattern ends a tap still means Stop.
+        static let lateStopGrace: TimeInterval = 0.35
 
         let id = UUID()
         let pattern: HapticPattern
@@ -88,6 +90,8 @@ final class HapticDemoModel {
     private(set) var nowPlaying: Playback?
     /// Stays set after the pattern finishes, so its description can still be read.
     private(set) var lastPlayed: HapticPattern?
+    /// Whether a pattern that offered Stop ended just now, and a finger may be on its way there.
+    @ObservationIgnored private var hasJustEnded = false
     @ObservationIgnored private var playbackEndTask: Task<Void, Never>?
 
     var isHapticsSupported: Bool { engine.isHapticsSupported }
@@ -169,12 +173,23 @@ final class HapticDemoModel {
         play(pattern)
     }
 
+    /// What the bar's button does: stops a pattern long enough to, and otherwise plays the last one again. A
+    /// tap that comes just as the pattern ends was meant to stop it, so it doesn't start it over.
+    func stopOrPlayAgain() {
+        if nowPlaying?.isStoppable == true {
+            stop()
+        } else if let lastPlayed, !hasJustEnded {
+            play(lastPlayed)
+        }
+    }
+
     /// Stops the pattern that's playing. It stays in the bar, to play again.
     func stop() {
         let engine = engine
         // After any play still waiting its turn, which would otherwise start once stopped.
         playbackQueue.async { engine.stop() }
         playbackEndTask?.cancel()
+        hasJustEnded = false
         nowPlaying = nil
     }
 
@@ -187,11 +202,17 @@ final class HapticDemoModel {
         let playback = Playback(pattern: pattern, entryID: entryID)
         nowPlaying = playback
         lastPlayed = pattern
+        hasJustEnded = false
         playbackEndTask?.cancel()
         playbackEndTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(playback.displayDuration))
             guard !Task.isCancelled else { return }
             self?.nowPlaying = nil
+            guard playback.isStoppable else { return }
+            self?.hasJustEnded = true
+            try? await Task.sleep(for: .seconds(Playback.lateStopGrace))
+            guard !Task.isCancelled else { return }
+            self?.hasJustEnded = false
         }
         AccessibilityNotification.Announcement("Playing \(pattern.title)").post()
     }

@@ -88,6 +88,30 @@ final class AccessibilityUITests: DemoUITestCase {
         XCTAssertEqual(columns.count, expected, "Tiles start at \(columns.sorted())")
     }
 
+    func testTheOpenBarWorksAtTheLargestText() {
+        launch(Self.largestText)
+        play("tick")
+        XCTAssertLessThan(nowPlaying.frame.height, app.windows.firstMatch.frame.height * 0.25, "Closed, it leaves the patterns the screen")
+        XCTAssertFalse(app.buttons["Add to Favorites"].frame.insetBy(dx: 1, dy: 1).intersects(app.buttons["playButton"].frame))
+        nowPlaying.tapMiddle()
+        let surprise = app.buttons["surpriseMe"]
+        XCTAssertTrue(surprise.waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.8)
+        revealInDetails(surprise)
+        attachScreenshot("largest text, open bar")
+    }
+
+    /// One to a row: three broke their counts letter by letter.
+    func testFilterTilesFillTheWidthAtTheLargestText() {
+        launch(Self.largestText)
+        filterButton.tap()
+        let favorites = app.buttons["filter.favorites"]
+        XCTAssertTrue(favorites.waitForExistence(timeout: 2))
+        attachScreenshot("largest text, filter")
+        XCTAssertGreaterThan(favorites.frame.width, favorites.frame.height)
+        XCTAssertGreaterThan(favorites.frame.minY, app.buttons["filter.all"].frame.maxY - 1)
+    }
+
     func testTheTipStaysShortAtTheLargestText() {
         launch(Self.largestText)
         let tip = app.staticTexts["Tap Any Pattern to Feel It"]

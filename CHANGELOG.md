@@ -30,6 +30,8 @@ All notable changes to this project are documented here. The format follows
   with (36.1).
 - Demos: Stop, while a pattern of a second or more plays; Surprise Me, for a random pattern from those
   showing; and Copy Code, for the line that plays a pattern.
+- Demos: search finds a pattern by its name in code too, such as `heavyMetalHit`, or by a pasted line that
+  plays it.
 - iOS demo: a filter panel in place of the filter menu: All, Favorites, Recent, the seven built-in groups and
   the ten pattern families as tiles with their counts, all in sight at once. A sheet on iPhone, a popover on
   iPad.

@@ -24,9 +24,6 @@ struct NowPlayingBar: View {
         case summary
         /// Adds the numbers, each event, and similar patterns to try next. Scrolls when it's too tall.
         case full
-
-        var larger: Size? { Self.allCases.firstIndex(of: self).flatMap { Self.allCases.dropFirst($0 + 1).first } }
-        var smaller: Size? { Self.allCases.firstIndex(of: self).flatMap { $0 > 0 ? Self.allCases[$0 - 1] : nil } }
     }
 
     static let collapsedHeight: CGFloat = 64

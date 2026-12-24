@@ -48,6 +48,26 @@ final class LayoutUITests: DemoUITestCase {
         play("tick")
     }
 
+    /// There's no room for the summary there, so the bar opens to the full size, whose details scroll.
+    func testTheOpenBarsButtonsAreInReachInLandscape() throws {
+        launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch.frame
+        try XCTSkipIf(window.width < window.height, "This device keeps portrait")
+        play("tick")
+        nowPlaying.tapMiddle()
+        let surprise = app.buttons["surpriseMe"]
+        XCTAssertTrue(surprise.waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.8)
+        revealInDetails(surprise)
+        attachScreenshot("landscape, open")
+        revealInDetails(app.buttons["copyCode"])
+
+        nowPlaying.tapMiddle()
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(pattern("tick").isHittable, "Closed again")
+    }
+
     /// A list row is read across: on a wide screen it stops at a readable width rather than spanning it.
     func testTheListKeepsAReadableWidth() {
         launch()

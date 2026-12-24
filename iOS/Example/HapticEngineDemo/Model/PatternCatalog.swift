@@ -67,13 +67,14 @@ enum PatternCatalog {
 /// What's typed in the search field, ready to match patterns.
 ///
 /// A pattern matches when every word typed starts a word in its name, description or category, ignoring
-/// case and accents. Matching word starts, not any fragment, keeps "rain" from finding "fine-grained".
+/// case and accents. Its name in code counts too, so `heavyMetalHit` finds it, as does a copied line. Matching word starts, not any fragment, keeps "rain" from finding "fine-grained".
 /// Text with no letters or digits, such as "-", searches for nothing, so the patterns stay in view.
 struct PatternSearch: Equatable {
     private let words: [String]
 
     init(_ query: String) {
-        words = Self.words(in: query)
+        // From a line of code, only the pattern: "engine.play(.coin)" looks for "coin".
+        words = Self.words(in: query.replacing(/.*play\(|HapticPattern\./, with: ""))
     }
 
     /// Whether nothing searchable was typed.
@@ -89,7 +90,7 @@ struct PatternSearch: Equatable {
     /// Each pattern's words, folded once rather than on every keystroke for all four thousand patterns.
     private static let index: [HapticPattern: [String]] = Dictionary(
         uniqueKeysWithValues: HapticPattern.allCases.map { pattern in
-            (pattern, words(in: "\(pattern.title) \(pattern.subtitle) \(pattern.category.title)"))
+            (pattern, words(in: "\(pattern.title) \(pattern.rawValue) \(pattern.subtitle) \(pattern.category.title)"))
         }
     )
 

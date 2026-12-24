@@ -101,6 +101,25 @@ class HapticDemoViewModelTest {
     }
 
     @Test
+    fun aTapJustAsAPatternEndsDoesNotStartItOver() = runTest(dispatcher) {
+        val model = model()
+        model.play(HapticPattern.Thunder)
+        advanceTimeBy(HapticPattern.Thunder.durationMs + 1)
+        assertNull(model.nowPlaying)
+        model.stopOrPlayAgain()
+        assertEquals(1, engine.played.size)
+
+        advanceTimeBy(HapticDemoViewModel.LATE_STOP_GRACE_MS)
+        model.stopOrPlayAgain()
+        assertEquals(2, engine.played.size)
+        // Stopped by hand, so another tap means Play Again, however soon.
+        model.stopOrPlayAgain()
+        assertEquals(1, engine.stops)
+        model.stopOrPlayAgain()
+        assertEquals(3, engine.played.size)
+    }
+
+    @Test
     fun aRandomPatternComesFromTheFilterAndIsNeverTheLastPlayed() {
         val model = model()
         model.selectFilter(PatternFilter.Favorites)

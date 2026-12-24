@@ -18,7 +18,12 @@ struct FilterPanel: View {
     @Environment(HapticDemoModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    private let columns = [GridItem(.adaptive(minimum: 104), spacing: 8)]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// One to a row at the largest text sizes, where three broke counts and names letter by letter.
+    private var columns: [GridItem] {
+        [dynamicTypeSize.isAccessibilitySize ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 104), spacing: 8)]
+    }
     /// The icon's slot: one height for every symbol, so a tall one such as the star doesn't make its tile
     /// taller than its neighbor. Grows with the text.
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 22
@@ -31,7 +36,8 @@ struct FilterPanel: View {
                     // heading, as the groups below have theirs.
                     VStack(alignment: .leading, spacing: 8) {
                         header("Show")
-                        HStack(spacing: 8) {
+                        let row = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                        row {
                             tile(.all)
                             tile(.favorites)
                             tile(.recent)

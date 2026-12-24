@@ -266,6 +266,16 @@ private fun PlayerRow(
         BarSize.Full -> maxOf(maxPx, heightOf(BarSize.Summary))
     }
 
+    // Whether there's room for the whole summary, its buttons included. Not in landscape: there the bar opens
+    // straight to the full size, which scrolls. Cut short, the summary left its buttons out of reach.
+    val summaryFits = rowHeight + gapPx + summaryEnd <= maxPx
+    val sizes = if (summaryFits) BarSize.entries else listOf(BarSize.Collapsed, BarSize.Full)
+    // The size to step down to from the full one.
+    val belowFull = if (summaryFits) BarSize.Summary else BarSize.Collapsed
+    val larger = sizes.getOrNull(sizes.indexOf(size) + 1)
+    // With less room, as in landscape, the similar patterns would leave the details a sliver to scroll in.
+    val pinsSimilar = maxHeight >= 480.dp
+
     val height = remember { Animatable(rowHeight.toFloat()) }
     var isDragging by remember { mutableStateOf(false) }
     val detailsScroll = rememberScrollState()
@@ -289,7 +299,11 @@ private fun PlayerRow(
     }
     // A new filter, or a search, means new patterns to look at, which the full size leaves no room for.
     LaunchedEffect(viewModel.filter, isSearching) {
-        if (size == BarSize.Full) settle(BarSize.Summary)
+        if (size == BarSize.Full) settle(belowFull)
+    }
+    // Turned to landscape, or another pattern's description is longer.
+    LaunchedEffect(summaryFits) {
+        if (!summaryFits && size == BarSize.Summary) settle(BarSize.Full)
     }
     LaunchedEffect(size, rowHeight, summaryEnd, maxPx) {
         onOpenHeightChange(with(density) { (heightOf(size) - minRowHeight).coerceAtLeast(0f).toDp() })
@@ -329,7 +343,7 @@ private fun PlayerRow(
             isDragging = false
             // Where the flick would carry the bar, then the nearest size to there.
             val projected = height.value - velocity * 0.18f
-            settle(BarSize.entries.minBy { abs(heightOf(it) - projected) })
+            settle(sizes.minBy { abs(heightOf(it) - projected) })
         },
     )
 
@@ -347,9 +361,9 @@ private fun PlayerRow(
                     playback = playback,
                     size = size,
                     isHapticsSupported = viewModel.isHapticsSupported,
-                    onToggle = { settle(if (size == BarSize.Collapsed) BarSize.Summary else BarSize.Collapsed) },
-                    onResize = { larger ->
-                        val target = BarSize.entries.getOrNull(size.ordinal + if (larger) 1 else -1)
+                    onToggle = { settle(if (size == BarSize.Collapsed) larger ?: BarSize.Full else BarSize.Collapsed) },
+                    onResize = { isLarger ->
+                        val target = sizes.getOrNull(sizes.indexOf(size) + if (isLarger) 1 else -1)
                         if (target != null) settle(target)
                     },
                     // Free of the row's height, which follows from it: held to it, large text was cut off.
@@ -368,7 +382,7 @@ private fun PlayerRow(
                 }
                 // Plays the pattern again, or stops it while it plays, if it's long enough to.
                 val isStop = playback?.isStoppable == true
-                IconButton(onClick = { if (isStop) viewModel.stop() else viewModel.play(pattern) }, modifier = Modifier.testTag("playButton")) {
+                IconButton(onClick = viewModel::stopOrPlayAgain, modifier = Modifier.testTag("playButton")) {
                     Icon(if (isStop) Icons.Rounded.Stop else Icons.Rounded.Replay, contentDescription = if (isStop) "Stop" else "Play Again")
                 }
             }
@@ -385,19 +399,21 @@ private fun PlayerRow(
                         Modifier
                             .fillMaxWidth()
                             .verticalScroll(detailsScroll, enabled = size == BarSize.Full)
-                            .padding(top = DetailsGap, end = 6.dp, bottom = if (size == BarSize.Full) 120.dp else 16.dp),
+                            .padding(top = DetailsGap, end = 6.dp, bottom = if (size == BarSize.Full && pinsSimilar) 120.dp else 16.dp),
                     ) {
                         PatternDetails(
                             pattern = pattern,
                             playback = playback,
                             isFull = size == BarSize.Full,
-                            onToggleFull = { settle(if (size == BarSize.Full) BarSize.Summary else BarSize.Full) },
+                            onToggleFull = { settle(if (size == BarSize.Full) belowFull else BarSize.Full) },
                             onSurprise = viewModel::playRandom,
                             onSummaryEnd = { summaryEnd = it },
                         )
+                        // At their end instead, where there's no room to pin them.
+                        if (!pinsSimilar) SimilarPatterns(pattern, viewModel::play)
                     }
                     // Pinned rather than at the end of the details, so it stays in one place whichever pattern plays.
-                    if (fullness > 0.4f) {
+                    if (pinsSimilar && fullness > 0.4f) {
                         SimilarPatterns(
                             pattern = pattern,
                             onPlay = viewModel::play,
@@ -410,7 +426,7 @@ private fun PlayerRow(
             }
         }
         Grabber(
-            onClick = { settle(if (size == BarSize.Full) BarSize.Collapsed else BarSize.entries[size.ordinal + 1]) },
+            onClick = { settle(larger ?: BarSize.Collapsed) },
             modifier = Modifier.align(Alignment.TopCenter).then(drag),
         )
     }

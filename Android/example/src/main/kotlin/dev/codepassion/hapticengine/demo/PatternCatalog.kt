@@ -135,12 +135,13 @@ object PatternCatalog {
  * What's typed in the search field, ready to match patterns. Mirrors `PatternSearch` on iOS.
  *
  * A pattern matches when every word typed starts a word in its name, description or category, ignoring
- * case and accents. Matching word starts, not any fragment, keeps "rain" from finding "fine-grained". Text
+ * case and accents. Its name in code counts too, so `HeavyMetalHit` finds it, as does a copied line. Matching word starts, not any fragment, keeps "rain" from finding "fine-grained". Text
  * with no letters or digits, such as "-", searches for nothing, so the patterns stay in view.
  */
 @Immutable
 class PatternSearch(query: String) {
-    private val words: List<String> = words(query)
+    // From a line of code, only the pattern: "engine.play(HapticPattern.Coin)" looks for "coin".
+    private val words: List<String> = words(query.replace(code, ""))
 
     /** Whether nothing searchable was typed. */
     val isEmpty: Boolean get() = words.isEmpty()
@@ -158,10 +159,11 @@ class PatternSearch(query: String) {
         private val index: Array<List<String>> by lazy {
             Array(HapticPattern.entries.size) { ordinal ->
                 val pattern = HapticPattern.entries[ordinal]
-                words("${pattern.title} ${pattern.subtitle} ${pattern.category.title}")
+                words("${pattern.title} ${pattern.name} ${pattern.subtitle} ${pattern.category.title}")
             }
         }
 
+        private val code = Regex(".*\\bplay\\(|\\bHapticPattern\\.")
         private val marks = Regex("\\p{Mn}+")
         private val separators = Regex("[^\\p{L}\\p{N}]+")
 

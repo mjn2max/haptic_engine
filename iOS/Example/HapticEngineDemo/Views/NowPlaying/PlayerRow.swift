@@ -17,6 +17,9 @@ struct PlayerRow: View {
     private static let detailsGap: CGFloat = 16
     /// How far past the top of the full details a pull drops to the summary.
     private static let pullToShrink: CGFloat = 64
+    /// The least room for pinning the similar patterns along the bottom: with less, as in landscape, they'd
+    /// leave the details a sliver to scroll in.
+    private static let minimumPinnedHeight: CGFloat = 480
 
     let pattern: HapticPattern
     let playback: HapticDemoModel.Playback?
@@ -56,6 +59,18 @@ struct PlayerRow: View {
     @State private var pendingSize: NowPlayingBar.Size?
 
     private var isPlaying: Bool { playback != nil }
+
+    /// Whether there's room for the whole summary, its buttons included. Not in landscape, nor at the largest
+    /// text sizes: there the bar opens straight to the full size, which scrolls. Cut short, the summary left
+    /// its buttons out of reach.
+    private var summaryFits: Bool { rowHeight + Self.detailsGap + summaryEnd <= maxHeight }
+    /// The sizes there's room for.
+    private var sizes: [NowPlayingBar.Size] { summaryFits ? NowPlayingBar.Size.allCases : [.collapsed, .full] }
+    private var larger: NowPlayingBar.Size? { sizes.firstIndex(of: size).flatMap { sizes.dropFirst($0 + 1).first } }
+    /// The size to step down to from the full one.
+    private var belowFull: NowPlayingBar.Size { summaryFits ? .summary : .collapsed }
+
+    private var pinsSimilar: Bool { maxHeight >= Self.minimumPinnedHeight && !dynamicTypeSize.isAccessibilitySize }
 
     private func height(of size: NowPlayingBar.Size) -> CGFloat {
         switch size {
@@ -101,6 +116,8 @@ struct PlayerRow: View {
                 favoriteButton
                 playButton
             }
+            // Its own height, whatever the bar's, which follows from it: held to it, large text was cut off.
+            .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = $0 }
             // Out to the bar's edges, so a tap or drag anywhere on the collapsed bar works, as in Music.
             .contentShape(Rectangle().inset(by: -NowPlayingBar.verticalPadding))
@@ -112,7 +129,7 @@ struct PlayerRow: View {
         }
         .frame(height: max(height, rowHeight), alignment: .top)
         .overlay(alignment: .top) {
-            Grabber { setSize(size == .full ? .collapsed : size.larger ?? .collapsed) }
+            Grabber { setSize(larger ?? .collapsed) }
                 .offset(y: -NowPlayingBar.verticalPadding)
                 .gesture(resize)
         }
@@ -128,11 +145,15 @@ struct PlayerRow: View {
         // A new filter means new patterns to look at, which the full size leaves no room for: it steps down
         // to the summary, which keeps the pattern's details in view with the patterns above.
         .onChange(of: model.filter) {
-            if size == .full { setSize(.summary) }
+            if size == .full { setSize(belowFull) }
         }
         // So does search, whose results would stay hidden behind it.
         .onChange(of: isSearching) {
-            if isSearching, size == .full { setSize(.summary) }
+            if isSearching, size == .full { setSize(belowFull) }
+        }
+        // Turned to landscape, or another pattern's description is longer.
+        .onChange(of: summaryFits) {
+            if !summaryFits, size == .summary { setSize(.full) }
         }
         // The system took the touch away, as when another app opens, so the drag never ended: settle where the
         // bar was left, or the next tap on it does nothing. After this update, once an ordinary drag has had
@@ -166,27 +187,31 @@ struct PlayerRow: View {
     /// on them resizes the bar instead.
     private var details: some View {
         ScrollView {
-            PatternDetails(
-                pattern: pattern,
-                playback: playback,
-                isFull: size == .full,
-                toggleFull: { setSize(size == .full ? .summary : .full) },
-                summaryEnd: $summaryEnd
-            )
-            // Unchanged while the bar is resized, so it isn't rebuilt on every frame of a drag.
-            .equatable()
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsEnd = $0 }
-            // Measured: open to the size that was waiting for it.
-            .onChange(of: summaryEnd) {
-                guard let pendingSize else { return }
-                self.pendingSize = nil
-                setSize(pendingSize)
+            VStack(spacing: 0) {
+                PatternDetails(
+                    pattern: pattern,
+                    playback: playback,
+                    isFull: size == .full,
+                    toggleFull: { setSize(size == .full ? belowFull : .full) },
+                    summaryEnd: $summaryEnd
+                )
+                // Unchanged while the bar is resized, so it isn't rebuilt on every frame of a drag.
+                .equatable()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsEnd = $0 }
+                // Measured: open to the size that was waiting for it.
+                .onChange(of: summaryEnd) {
+                    guard let pendingSize else { return }
+                    self.pendingSize = nil
+                    setSize(pendingSize)
+                }
+                // At their end instead, where there's no room to pin them.
+                if !pinsSimilar { SimilarPatterns(pattern: pattern) }
             }
         }
         .scrollPosition($scrollPosition)
         .contentMargins(.top, Self.detailsGap, for: .scrollContent)
         // Room to scroll the last details clear of the footer.
-        .contentMargins(.bottom, footerHeight, for: .scrollContent)
+        .contentMargins(.bottom, pinsSimilar ? footerHeight : 0, for: .scrollContent)
         .scrollDisabled(size != .full)
         .scrollIndicators(size == .full ? .automatic : .hidden)
         .onScrollGeometryChange(for: CGFloat.self) { -($0.contentOffset.y + $0.contentInsets.top) } action: { _, pull in
@@ -203,7 +228,7 @@ struct PlayerRow: View {
         }
         // Pulled down well past the top, as if to close a sheet: back to the summary.
         .onScrollPhaseChange { old, _ in
-            if old == .interacting, overscroll > Self.pullToShrink { setSize(.summary) }
+            if old == .interacting, overscroll > Self.pullToShrink { setSize(belowFull) }
         }
         .frame(height: max(height - rowHeight, 0))
         // Scrolled details fade out beneath the row rather than cut off against it.
@@ -216,13 +241,15 @@ struct PlayerRow: View {
         }
         // Pinned rather than at the end of the details, so it stays in one place whichever pattern plays.
         .overlay(alignment: .bottom) {
-            SimilarPatterns(pattern: pattern)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
-                // Only over the last part of the way, so it never shows faintly at the summary, as the
-                // bar's spring settles there.
-                .opacity(max(fullness - 0.4, 0) / 0.6)
-                .allowsHitTesting(size == .full)
-                .accessibilityHidden(size != .full)
+            if pinsSimilar {
+                SimilarPatterns(pattern: pattern)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
+                    // Only over the last part of the way, so it never shows faintly at the summary, as the
+                    // bar's spring settles there.
+                    .opacity(max(fullness - 0.4, 0) / 0.6)
+                    .allowsHitTesting(size == .full)
+                    .accessibilityHidden(size != .full)
+            }
         }
         .opacity(openness)
         .allowsHitTesting(size != .collapsed)
@@ -254,7 +281,7 @@ struct PlayerRow: View {
 
     /// Ends a drag on the size nearest to `projected`, the height it would carry the bar to.
     private func settle(near projected: CGFloat) {
-        let nearest = NowPlayingBar.Size.allCases.min {
+        let nearest = sizes.min {
             abs(height(of: $0) - projected) < abs(height(of: $1) - projected)
         } ?? size
         // Back to full: to where the details were. Smaller, `onChange(of: size)` scrolls the rest of the way
@@ -271,7 +298,8 @@ struct PlayerRow: View {
         }
     }
 
-    private func setSize(_ size: NowPlayingBar.Size) {
+    private func setSize(_ proposed: NowPlayingBar.Size) {
+        let size = proposed == .summary && !summaryFits ? .full : proposed
         // Never built: build them, and open once they're measured, so the bar knows how far to go.
         if size != .collapsed, summaryEnd == 0 {
             showsDetails = true
@@ -314,11 +342,14 @@ struct PlayerRow: View {
                 }
                 .font(.subheadline)
                 // One line keeps the bar one height; large text needs the room to wrap.
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .contentTransition(.opacity)
             }
             Spacer(minLength: 0)
         }
+        // As the tip before it: any larger, it would take a third of the screen from the patterns. The
+        // description grows as far as it's asked to, once open.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .contentShape(Rectangle().inset(by: -NowPlayingBar.verticalPadding))
         .onTapGesture { setSize(size == .collapsed ? .summary : .collapsed) }
         .accessibilityElement(children: .combine)
@@ -329,8 +360,8 @@ struct PlayerRow: View {
         .accessibilityAction { setSize(size == .collapsed ? .summary : .collapsed) }
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: if let larger = size.larger { setSize(larger) }
-            case .decrement: if let smaller = size.smaller { setSize(smaller) }
+            case .increment: if let larger { setSize(larger) }
+            case .decrement: if size != .collapsed { setSize(size == .full ? belowFull : .collapsed) }
             @unknown default: break
             }
         }
@@ -383,7 +414,7 @@ struct PlayerRow: View {
     private var playButton: some View {
         let isStop = playback?.isStoppable == true
         return Button {
-            if isStop { model.stop() } else { model.play(pattern) }
+            model.stopOrPlayAgain()
         } label: {
             Image(systemName: isStop ? "stop.fill" : "arrow.counterclockwise")
                 .foregroundStyle(.primary)
@@ -421,6 +452,8 @@ private struct BarButtonStyle: ButtonStyle {
         configuration.label
             .font(.title3.weight(.semibold))
             .frame(width: 44, height: 44)
+            // Larger, the star and the button beside it ran into each other.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .contentShape(.rect)
             .opacity(configuration.isPressed ? 0.5 : 1)
     }

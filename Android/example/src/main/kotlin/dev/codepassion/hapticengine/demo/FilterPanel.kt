@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -65,13 +66,16 @@ fun FilterPanel(viewModel: HapticDemoViewModel, onDismiss: () -> Unit) {
     fun close() {
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
+    // Two to a row at the largest text sizes, where three cut the names short.
+    val isLargeText = LocalDensity.current.fontScale > 1.3f
+    val shown = listOf(PatternFilter.All, PatternFilter.Favorites, PatternFilter.Recent)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = LocalDemoColors.current.background) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Filter", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = ::close, modifier = Modifier.testTag("filter.done")) { Text("Done", fontWeight = FontWeight.SemiBold) }
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(104.dp),
+            columns = GridCells.Adaptive(if (isLargeText) 150.dp else 104.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -81,11 +85,19 @@ fun FilterPanel(viewModel: HapticDemoViewModel, onDismiss: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 // All as tall as the tallest.
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(PatternFilter.All, PatternFilter.Favorites, PatternFilter.Recent).forEach { filter ->
+                    shown.take(if (isLargeText) 2 else 3).forEach { filter ->
                         FilterTile(filter, viewModel, Modifier.weight(1f).fillMaxHeight()) {
                             viewModel.selectFilter(filter)
                             close()
                         }
+                    }
+                }
+            }
+            if (isLargeText) {
+                item {
+                    FilterTile(PatternFilter.Recent, viewModel) {
+                        viewModel.selectFilter(PatternFilter.Recent)
+                        close()
                     }
                 }
             }

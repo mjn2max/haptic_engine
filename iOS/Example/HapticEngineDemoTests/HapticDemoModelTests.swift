@@ -143,6 +143,33 @@ struct HapticDemoModelTests {
         #expect(!HapticDemoModel.Playback(pattern: .tick).isStoppable)
     }
 
+    @Test func theBarsButtonStopsThenPlaysAgain() {
+        let model = makeModel()
+        model.play(.thunder)
+        model.stopOrPlayAgain()
+        #expect(engineStops == 1)
+        // Stopped by hand, so another tap means Play Again, however soon.
+        model.stopOrPlayAgain()
+        #expect(plays == [.thunder, .thunder])
+    }
+
+    @Test func aTapJustAsAPatternEndsDoesNotStartItOver() async throws {
+        let model = makeModel()
+        model.play(.thunder)
+        while model.nowPlaying != nil { try await Task.sleep(for: .milliseconds(5)) }
+        model.stopOrPlayAgain()
+        #expect(plays == [.thunder])
+
+        try await Task.sleep(for: .seconds(HapticDemoModel.Playback.lateStopGrace + 0.3))
+        model.stopOrPlayAgain()
+        #expect(plays == [.thunder, .thunder])
+    }
+
+    private var engineStops: Int {
+        queue.sync {}
+        return engine.stops
+    }
+
     // MARK: Surprise Me
 
     @Test func aRandomPatternComesFromTheFilterAndIsNeverTheLastPlayed() {

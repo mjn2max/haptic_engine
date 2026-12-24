@@ -37,6 +37,18 @@ private struct PatternRow: View {
     let isFavorite: Bool
 
     @Environment(HapticDemoModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @ViewBuilder
+    private var length: some View {
+        if isPlaying {
+            PlayingIndicator(tint: pattern.tint)
+        } else {
+            Text(pattern.durationText)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+    }
 
     var body: some View {
         Button {
@@ -53,17 +65,12 @@ private struct PatternRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
+                    // Beside them, it left the largest text so little width that names broke mid-word.
+                    if dynamicTypeSize.isAccessibilitySize { length }
                 }
 
                 Spacer(minLength: 8)
-
-                if isPlaying {
-                    PlayingIndicator(tint: pattern.tint)
-                } else {
-                    Text(pattern.durationText)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
+                if !dynamicTypeSize.isAccessibilitySize { length }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
