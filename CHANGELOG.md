@@ -32,6 +32,8 @@ All notable changes to this project are documented here. The format follows
   showing; and Copy Code, for the line that plays a pattern.
 - Demos: search finds a pattern by its name in code too, such as `heavyMetalHit`, or by a pasted line that
   plays it.
+- Demos: shortcuts for a hardware keyboard: Command-F or Ctrl-F to search, Command-P or Ctrl-P to stop or
+  play again, and Command-[ or Esc to go back.
 - iOS demo: a filter panel in place of the filter menu: All, Favorites, Recent, the seven built-in groups and
   the ten pattern families as tiles with their counts, all in sight at once. A sheet on iPhone, a popover on
   iPad.

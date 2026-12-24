@@ -17,6 +17,8 @@ struct SearchControls: View {
     @Binding var filter: PatternFilter
     /// The whole width while open: the field, the gap and Cancel.
     let openWidth: CGFloat
+    /// Bumped to open the field, or to return the keyboard to it.
+    var requests = 0
 
     @Environment(HapticDemoModel.self) private var model
     @FocusState private var isFocused: Bool
@@ -29,7 +31,7 @@ struct SearchControls: View {
     /// Filter and search, side by side.
     static let closedWidth = cellWidth * 2
     private static let gap: CGFloat = 8
-    private static let animation = Animation.smooth(duration: 0.32)
+    static let animation = Animation.smooth(duration: 0.32)
 
     var body: some View {
         GlassGroup(spacing: Self.gap) {
@@ -51,6 +53,7 @@ struct SearchControls: View {
         // Sized to the bar, like the system's bar buttons: at the largest text sizes, touching and holding
         // a button shows it enlarged instead.
         .dynamicTypeSize(...HeaderTitle.largestTypeSize)
+        .onChange(of: requests) { openOrFocus() }
         // Playing a result puts the keyboard away, so the now-playing bar can show it.
         .onChange(of: model.nowPlaying?.id) { _, playing in
             if playing != nil { isFocused = false }
@@ -66,7 +69,7 @@ struct SearchControls: View {
                     .transition(.opacity)
             }
             Button {
-                if isOpen { isFocused = true } else { open() }
+                openOrFocus()
             } label: {
                 // Sized like the bar's other icons while a button, and like a search field's once open.
                 Image(systemName: "magnifyingglass")
@@ -115,6 +118,10 @@ struct SearchControls: View {
         .padding(.horizontal, isOpen ? 8 : 0)
         .frame(width: isOpen ? openWidth - Self.gap - Self.size : Self.closedWidth, height: Self.size, alignment: .leading)
         .glass(in: Capsule(), id: "capsule", namespace: glass)
+    }
+
+    private func openOrFocus() {
+        if isOpen { isFocused = true } else { open() }
     }
 
     private func open() {

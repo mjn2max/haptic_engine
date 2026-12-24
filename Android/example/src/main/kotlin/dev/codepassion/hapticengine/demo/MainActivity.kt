@@ -2,6 +2,10 @@ package dev.codepassion.hapticengine.demo
 
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -35,14 +39,40 @@ import dev.codepassion.hapticengine.HapticEngine
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private val shortcuts = KeyShortcuts()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             DemoTheme {
-                DemoApp(engineOverride())
+                CompositionLocalProvider(LocalKeyShortcuts provides shortcuts) {
+                    DemoApp(engineOverride())
+                }
             }
         }
+    }
+
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean =
+        (event.hasModifiers(KeyEvent.META_CTRL_ON) && event.repeatCount == 0 && shortcuts.handle(keyCode)) || super.onKeyShortcut(keyCode, event)
+
+    /** Esc goes back within the app, though never out of it. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode != KeyEvent.KEYCODE_ESCAPE || !event.hasNoModifiers()) return super.onKeyDown(keyCode, event)
+        if (event.repeatCount == 0 && onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed()
+        return true
+    }
+
+    /** Lists them where the system shows every shortcut: Meta and /. */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(
+            "Haptic Engine",
+            listOf(
+                KeyboardShortcutInfo("Search", KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo("Play Again or Stop", KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON),
+            ),
+        )
     }
 
     /**
@@ -111,7 +141,7 @@ fun DemoApp(engineOverride: HapticEngine? = null) {
             when (shown) {
                 Screen.Home -> CompositionLocalProvider(LocalLaunchRevealStart provides revealStart) {
                     savedScreens.SaveableStateProvider("home") {
-                        HomeScreen(viewModel, onOpenMenu = { isMenuOpen = true })
+                        HomeScreen(viewModel, isInFront = !isMenuOpen, onOpenMenu = { isMenuOpen = true })
                     }
                 }
                 Screen.History -> ActivityScreen(viewModel, onBack = { screen = Screen.Home })

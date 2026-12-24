@@ -33,6 +33,8 @@ struct ContentView: View {
     @State private var isKeyboardVisible = false
     /// When the patterns and the bar started to animate in: see `LaunchReveal`. `nil` until then.
     @State private var revealStart: Date?
+    /// Bumped by the keyboard's Search shortcut.
+    @State private var searchRequests = 0
     /// Whether the menu page covers the screen.
     @State private var isMenuOpen = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -163,7 +165,7 @@ struct ContentView: View {
         // controls alone.
         .overlay(alignment: .topTrailing) {
             if let searchAnchor {
-                SearchControls(text: $query, isOpen: $isSearchFieldOpen, filter: $model.filter, openWidth: searchOpenWidth)
+                SearchControls(text: $query, isOpen: $isSearchFieldOpen, filter: $model.filter, openWidth: searchOpenWidth, requests: searchRequests)
                     .padding(.top, searchAnchor.minY)
                     .padding(.trailing, width - searchAnchor.maxX)
                     .ignoresSafeArea()
@@ -185,6 +187,7 @@ struct ContentView: View {
         // measured from this safe area, would include the keyboard: the bar would leave the screen and
         // the list would lose the room it needs to scroll.
         .environment(\.launchRevealStart, revealStart)
+        .focusedSceneValue(\.homeActions, keyboardActions)
         // As the system's launch transition ends. It cross-fades from the launch screen into the app while
         // zooming it, and runs on for about 0.2 seconds after the app becomes active. Started sooner, the
         // cascade played under the zoom, which shows only the middle of the screen: patterns there rose
@@ -215,6 +218,27 @@ struct ContentView: View {
 
 extension ContentView {
     private static let menuAnimation = Animation.smooth(duration: 0.35)
+
+    private var keyboardActions: HomeActions {
+        var actions = HomeActions()
+        if isMenuOpen {
+            actions.back = { closeMenu(then: nil) }
+        } else if !path.isEmpty {
+            actions.back = { path.removeLast() }
+        } else {
+            actions.search = { searchRequests += 1 }
+            if model.lastPlayed != nil { actions.playAgain = { model.stopOrPlayAgain() } }
+            if isSearchFieldOpen { actions.back = { closeSearch() } }
+        }
+        return actions
+    }
+
+    private func closeSearch() {
+        withAnimation(SearchControls.animation) {
+            query = ""
+            isSearchFieldOpen = false
+        }
+    }
 
     private func openMenu() {
         // The keyboard would stay up over the page.

@@ -33,5 +33,6 @@ struct HapticEngineDemoApp: App {
             ContentView()
                 .environment(model)
         }
+        .commands { HomeCommands() }
     }
 }

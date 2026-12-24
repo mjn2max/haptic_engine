@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,7 +91,7 @@ import kotlinx.coroutines.launch
  * the bottom within thumb reach. Mirrors `ContentView.swift`.
  */
 @Composable
-fun HomeScreen(viewModel: HapticDemoViewModel, onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(viewModel: HapticDemoViewModel, isInFront: Boolean, onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalDemoColors.current
     var query by rememberSaveable { mutableStateOf("") }
     var isSearchOpen by rememberSaveable { mutableStateOf(false) }
@@ -144,6 +145,18 @@ fun HomeScreen(viewModel: HapticDemoViewModel, onOpenMenu: () -> Unit, modifier:
         if (viewModel.nowPlaying != null) keyboard?.hide()
     }
     BackHandler(enabled = isSearchOpen) { closeSearch() }
+    // Only while the patterns are in front: not beneath the menu, nor once another screen replaces them.
+    val shortcuts = LocalKeyShortcuts.current
+    DisposableEffect(isInFront) {
+        if (isInFront) {
+            shortcuts.onSearch = { isSearchOpen = true }
+            shortcuts.onPlay = viewModel::stopOrPlayAgain
+        }
+        onDispose {
+            shortcuts.onSearch = null
+            shortcuts.onPlay = null
+        }
+    }
 
     val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
     Column(modifier.fillMaxSize().background(colors.background)) {
@@ -165,7 +178,9 @@ fun HomeScreen(viewModel: HapticDemoViewModel, onOpenMenu: () -> Unit, modifier:
             // The patterns leave room for the collapsed bar, and no more: opened, it grows over them as a sheet
             // does. They gain only room to scroll past it.
             val barRoom = BarCollapsedHeight + BarMargin * 2 + navigationBar
-            val barMaxHeight = maxHeight - navigationBar
+            // A tablet's whole height left most of the full size empty below a pattern's details. About a phone's
+            // height there instead, as on iPad.
+            val barMaxHeight = (maxHeight - navigationBar).let { if (maxWidth >= 600.dp) it.coerceAtMost(800.dp) else it }
             // As the bar grows toward the top bar, the patterns recede, as the content behind a full-height
             // sheet does.
             val room = maxHeight - barRoom - barOpenHeight

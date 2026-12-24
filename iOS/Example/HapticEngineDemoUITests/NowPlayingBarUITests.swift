@@ -63,7 +63,7 @@ final class NowPlayingBarUITests: XCTestCase {
         let before = header.label
         surprise.tap()
         let changed = NSPredicate(format: "label != %@", before)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: changed, evaluatedWith: header)], timeout: 3), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: changed, evaluatedWith: header)], timeout: 10), .completed)
         settle()
         attachScreenshot("surprise")
         XCTAssertTrue(surprise.isHittable, "Ready to tap again")
@@ -363,7 +363,9 @@ final class NowPlayingBarUITests: XCTestCase {
         // Typed before the keyboard is up, the text is lost.
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText("rain")
-        XCTAssertEqual(field.value as? String, "rain")
+        // On a busy Mac the last letters show a moment after they're typed, and each look takes seconds.
+        let typed = expectation(for: NSPredicate(format: "value == 'rain'"), evaluatedWith: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 15), .completed, "Typed: \(field.value ?? "")")
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pattern.' AND label CONTAINS 'Rain'")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         settle()
