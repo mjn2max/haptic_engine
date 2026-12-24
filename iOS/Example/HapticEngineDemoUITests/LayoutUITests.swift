@@ -87,6 +87,26 @@ final class LayoutUITests: DemoUITestCase {
         XCTAssertLessThanOrEqual(row.frame.width, 700)
     }
 
+    /// Open, the bar is taller than the keyboard on a small iPhone, and would stand over the results.
+    func testTheOpenBarStepsAsideForTheKeyboard() throws {
+        launch()
+        play("tick")
+        nowPlaying.tapMiddle()
+        XCTAssertTrue(app.buttons["surpriseMe"].waitForExistence(timeout: 3))
+        XCTAssertTrue(nowPlaying.isHittable)
+        searchButton.tap()
+        // It exists even with a hardware keyboard, which some simulators have, but stays below the screen.
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let bottom = app.windows.firstMatch.frame.maxY
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while keyboard.frame.minY >= bottom, Date() < deadline { Thread.sleep(forTimeInterval: 0.3) }
+        try XCTSkipIf(keyboard.frame.minY >= bottom, "A hardware keyboard is connected")
+        let aside = expectation(for: NSPredicate(format: "isHittable == false"), evaluatedWith: nowPlaying)
+        XCTAssertEqual(XCTWaiter.wait(for: [aside], timeout: 10), .completed)
+        attachScreenshot("open bar and keyboard")
+    }
+
     /// A list row is read across: on a wide screen it stops at a readable width rather than spanning it.
     func testTheListKeepsAReadableWidth() {
         launch()

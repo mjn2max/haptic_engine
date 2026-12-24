@@ -87,6 +87,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -541,25 +542,44 @@ private fun PatternDetails(
         )
         // Peeks out at the bottom of the summary, so there's plainly more, and one tap reaches it.
         val chevron by animateFloatAsState(if (isFull) 180f else 0f, label = "chevron")
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .onPlaced { onSummaryEnd(it.positionInParent().y + it.size.height + with(density) { 12.dp.toPx() }) },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DetailsButton(if (isFull) "Fewer Details" else "More Details", tint, onToggleFull, Modifier.weight(1f).testTag("toggleFullDetails")) {
-                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp).rotate(chevron))
-            }
+        SideBySide(
+            Modifier.onPlaced { onSummaryEnd(it.positionInParent().y + it.size.height + with(density) { 12.dp.toPx() }) },
+            first = { itemModifier ->
+                DetailsButton(if (isFull) "Fewer Details" else "More Details", tint, onToggleFull, itemModifier.testTag("toggleFullDetails")) {
+                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp).rotate(chevron))
+                }
+            },
             // Here rather than in the patterns, so it can be tapped again and again, each pattern's description
             // and timeline showing as it plays.
-            DetailsButton("Surprise Me", tint, onSurprise, Modifier.weight(1f).testTag("surpriseMe")) {
-                Icon(Icons.Rounded.Casino, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            }
-        }
+            second = { itemModifier ->
+                DetailsButton("Surprise Me", tint, onSurprise, itemModifier.testTag("surpriseMe")) {
+                    Icon(Icons.Rounded.Casino, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                }
+            },
+        )
         PatternCode(pattern, tint)
         PatternStats(pattern, tint)
         EventList(events, tint)
+    }
+}
+
+/**
+ * Two items sharing the width and the taller one's height. Stacked where half the width is too little for a word,
+ * in a narrow window or with large text on a small phone: "Surprise" broke in two.
+ */
+@Composable
+private fun SideBySide(modifier: Modifier = Modifier, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    val isTight = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 300
+    if (isTight) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f).fillMaxHeight())
+            second(Modifier.weight(1f).fillMaxHeight())
+        }
     }
 }
 
@@ -568,7 +588,6 @@ private fun PatternDetails(
 private fun DetailsButton(title: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
     Row(
         modifier
-            .fillMaxHeight()
             .heightIn(min = 44.dp)
             .clip(CircleShape)
             .background(tint.copy(alpha = 0.12f))
@@ -577,7 +596,8 @@ private fun DetailsButton(title: String, tint: Color, onClick: () -> Unit, modif
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = tint, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+        // Not in the pattern's color, which its icon and background carry: a light one was too faint to read.
+        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
         icon()
     }
 }
@@ -675,14 +695,14 @@ private fun PatternTimeline(pattern: HapticPattern, playback: HapticDemoViewMode
 private fun PatternStats(pattern: HapticPattern, tint: Color) {
     val events = pattern.events
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Length", pattern.durationText, tint, Modifier.weight(1f))
-            StatTile("Events", "${events.size}", tint, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Strongest", percent(events.maxOf { it.intensity }), tint, Modifier.weight(1f))
-            StatTile("Average Sharpness", percent(events.map { it.sharpness }.average().toFloat()), tint, Modifier.weight(1f))
-        }
+        SideBySide(
+            first = { StatTile("Length", pattern.durationText, tint, it) },
+            second = { StatTile("Events", "${events.size}", tint, it) },
+        )
+        SideBySide(
+            first = { StatTile("Strongest", percent(events.maxOf { event -> event.intensity }), tint, it) },
+            second = { StatTile("Average Sharpness", percent(events.map { event -> event.sharpness }.average().toFloat()), tint, it) },
+        )
     }
 }
 
@@ -787,7 +807,9 @@ private fun SimilarPatterns(pattern: HapticPattern, onPlay: (HapticPattern) -> U
                     Modifier
                         .heightIn(min = 36.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected) tint else tint.copy(alpha = 0.12f))
+                        .background(tint.copy(alpha = if (isSelected) 0.2f else 0.12f))
+                        // Outlined when it's the one showing, as in the filter panel.
+                        .border(1.5.dp, if (isSelected) tint else Color.Transparent, CircleShape)
                         .clickable(onClickLabel = if (isSelected) "Play it again" else "Play it") { onPlay(similar) }
                         .semantics { selected = isSelected; role = Role.Button }
                         .padding(horizontal = 12.dp)
@@ -795,9 +817,8 @@ private fun SimilarPatterns(pattern: HapticPattern, onPlay: (HapticPattern) -> U
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    val content = if (isSelected) Color.White else tint
-                    PatternSymbol(similar.symbol, content, 18.dp)
-                    Text(similar.title, color = content, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+                    PatternSymbol(similar.symbol, tint, 18.dp)
+                    Text(similar.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
                 }
             }
         }

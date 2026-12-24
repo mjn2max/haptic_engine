@@ -49,6 +49,7 @@ struct PatternDetails: View, Equatable {
                         Text(isFull ? "Fewer Details" : "More Details")
                         Image(systemName: "chevron.up")
                             .imageScale(.small)
+                            .foregroundStyle(pattern.tint)
                             .rotationEffect(.degrees(isFull ? 180 : 0))
                     }
                 }
@@ -60,6 +61,7 @@ struct PatternDetails: View, Equatable {
                     HStack(spacing: 6) {
                         Image(systemName: "dice")
                             .imageScale(.small)
+                            .foregroundStyle(pattern.tint)
                         Text("Surprise Me")
                     }
                 }
@@ -98,7 +100,9 @@ private struct DetailsButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(tint)
+            // Not in the pattern's color, which its icon and background carry: on a light one, such as yellow
+            // or teal, the text was too faint to read easily.
+            .foregroundStyle(.primary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 44)

@@ -51,17 +51,23 @@ struct SimilarPatterns: View {
         }
     }
 
-    /// Filled in its color when it's the one showing. Otherwise the same size, so nothing shifts.
+    /// Outlined in its color when it's the one showing, as in the filter panel, and the same size, so nothing
+    /// shifts. The name stays in the text color: white on a light one, such as yellow, couldn't be read.
     private func chip(_ similar: HapticPattern, isSelected: Bool) -> some View {
         Button {
             model.play(similar)
         } label: {
-            Label(similar.title, systemImage: similar.systemImage)
+            Label {
+                Text(similar.title)
+            } icon: {
+                Image(systemName: similar.systemImage)
+                    .foregroundStyle(similar.tint)
+            }
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(isSelected ? .white : similar.tint)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 36)
-                .background(isSelected ? similar.tint : similar.tint.opacity(0.12), in: .capsule)
+                .background(similar.tint.opacity(isSelected ? 0.2 : 0.12), in: .capsule)
+                .overlay { Capsule().strokeBorder(similar.tint, lineWidth: 1.5).opacity(isSelected ? 1 : 0) }
                 .animation(.snappy, value: isSelected)
         }
         .buttonStyle(.plain)
