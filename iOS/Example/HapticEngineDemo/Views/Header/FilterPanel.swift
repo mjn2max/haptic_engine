@@ -9,9 +9,9 @@ import SwiftUI
 /// Which patterns the home screen shows: every place to go as a tile with its count, all in sight at once.
 /// How they're laid out is on the menu page, apart from this.
 ///
-/// Seventeen categories didn't fit a menu on an iPhone: the families fell below its fold, or behind a
-/// submenu, and a menu row has no room to say how many patterns are behind it. Tiles do both, and give
-/// each choice a target as big as a thumb. Picking one applies it and closes the panel, as a menu does.
+/// Thirty-seven categories don't fit a menu on an iPhone, and a menu row has no room to say how many patterns
+/// are behind it. Tiles do both, and give each choice a target as big as a thumb. Picking one applies it and
+/// closes the panel, as a menu does.
 struct FilterPanel: View {
     @Binding var selection: PatternFilter
 

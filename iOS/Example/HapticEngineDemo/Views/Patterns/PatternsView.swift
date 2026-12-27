@@ -41,7 +41,7 @@ struct PatternsView: View {
             PatternSections(
                 sections: sections,
                 layout: layout,
-                emptyState: !search.isEmpty ? .noResults(query) : filter == .recent ? .noRecent : .noFavorites,
+                emptyState: !search.isEmpty ? .noResults(query) : filter != .recent ? .noFavorites : model.isLogLoaded ? .noRecent : .loading,
                 footerCount: showsFooter ? sections.reduce(0) { $0 + $1.patterns.count } : nil,
                 showAll: { withAnimation(.snappy) { filter = .all } }
             )
@@ -174,6 +174,9 @@ struct WaveRows: Equatable {
 /// them alone: they only update when the patterns shown change, or one of them starts playing.
 private struct PatternSections: View, Equatable {
     enum EmptyState: Equatable {
+        /// Recent patterns, for the moment at launch before the saved log has loaded. Blank, rather than saying
+        /// there are none.
+        case loading
         case noFavorites
         case noRecent
         case noResults(String)
@@ -251,6 +254,8 @@ private struct PatternSections: View, Equatable {
     @ViewBuilder
     private var emptyView: some View {
         switch emptyState {
+        case .loading:
+            EmptyView()
         case .noResults(let query):
             ContentUnavailableView.search(text: query)
         case .noRecent:

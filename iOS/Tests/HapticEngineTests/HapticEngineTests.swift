@@ -54,22 +54,6 @@ struct HapticEngineProtocolTests {
         }
     }
 
-    @Test func shorthandsPlayTheirPattern() {
-        let spy = SpyEngine()
-        spy.startSimpleHaptic()
-        spy.startComplexHaptic()
-        spy.startTickHaptic()
-        spy.startSuccessHaptic()
-        spy.startWarningHaptic()
-        spy.startErrorHaptic()
-        spy.startHeartbeatHaptic()
-        spy.startKnockHaptic()
-        spy.startRumbleHaptic()
-        spy.startPulseHaptic()
-        // Shorthands exist for the ten patterns shared with Android.
-        #expect(spy.played == sharedWithAndroid)
-    }
-
     @Test func stopDefaultsToDoingNothing() {
         // Types written before `stop()` existed still conform, and calling it is safe.
         let spy = SpyEngine()

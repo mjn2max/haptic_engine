@@ -6,9 +6,8 @@
 import SwiftUI
 
 /// The page behind the menu button, laid out like Settings: what the app is and whether haptics play here,
-/// then Activity, then what a developer trying the library reaches for next: adding it to their app, its
-/// code, reporting a bug, its license. Favorites and the layout aren't here but in the filter menu, beside
-/// the patterns they change: see `FilterMenu`.
+/// then History and the layout, then what a developer trying the library reaches for next: adding it to their
+/// app, its code, reporting a bug, its license.
 ///
 /// Covers the whole screen, sliding in from the leading edge where its button is, and back out the same
 /// way: by its close button, which sits where the menu button was, or by swiping it back.

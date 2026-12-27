@@ -83,9 +83,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** What to show once the menu has closed. */
 enum class MenuAction { ShowHistory, ShowLicense }
@@ -253,7 +253,7 @@ private fun HapticsStatus(isSupported: Boolean) {
 private fun LayoutRow(layout: PatternLayout, onSelect: (PatternLayout) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        MenuRow("Layout", if (layout == PatternLayout.Grid) symbolIcon(layout.symbol) else symbolIcon(layout.symbol), DemoTint.Teal, Modifier.testTag("menu.layout"), onClick = { isOpen = true }) {
+        MenuRow("Layout", symbolIcon(layout.symbol), DemoTint.Teal, Modifier.testTag("menu.layout"), onClick = { isOpen = true }) {
             Text(layout.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }, modifier = Modifier.align(Alignment.CenterEnd)) {

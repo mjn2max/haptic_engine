@@ -1,5 +1,5 @@
 //
-// SearchField.swift
+// SearchControls.swift
 // HapticEngineDemo
 //
 
@@ -125,6 +125,7 @@ struct SearchControls: View {
     }
 
     private func open() {
+        PatternSearch.prepare()
         withAnimation(Self.animation) { isOpen = true }
     }
 

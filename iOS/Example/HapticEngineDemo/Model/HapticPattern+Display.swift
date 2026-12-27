@@ -78,7 +78,7 @@ extension HapticPattern {
     }
 
     // One row per hand-written pattern, so each is described in one place and a new one can't be missed.
-    // The 900 family patterns are described by the generator instead.
+    // The 3,900 others are described by the generator instead.
     private var details: Details {
         if let family = familyDetails {
             return Details(title: family.title, subtitle: family.subtitle, symbol: family.symbol)

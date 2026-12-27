@@ -280,7 +280,7 @@ private struct ActivityRow: View {
 struct ActivityDay: Identifiable {
     /// The day's first moment.
     let id: Date
-    let entries: [HapticDemoModel.LogEntry]
+    fileprivate(set) var entries: [HapticDemoModel.LogEntry]
 
     /// "Today", "Yesterday", the weekday within the week, then the date.
     var title: String { Self.title(for: id, now: .now) }
@@ -310,6 +310,28 @@ struct ActivityDay: Identifiable {
         return sameYear
             ? day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
             : day.formatted(.dateTime.month(.abbreviated).day().year())
+    }
+}
+
+/// Keeps a log's days in step with it one entry at a time, as `ActivityDay.group` would split the whole of it.
+extension [ActivityDay] {
+    /// Adds an entry just added to the start of the log. Its day comes first, even one listed further down
+    /// since the clock was set back.
+    mutating func addNewest(_ entry: HapticDemoModel.LogEntry, calendar: Calendar = .current) {
+        let start = calendar.startOfDay(for: entry.date)
+        if first?.id == start {
+            self[0].entries.insert(entry, at: 0)
+        } else {
+            let earlier = firstIndex { $0.id == start }.map { remove(at: $0).entries } ?? []
+            insert(ActivityDay(id: start, entries: [entry] + earlier), at: 0)
+        }
+    }
+
+    /// Removes an entry just removed from the end of the log, which is the last of its day.
+    mutating func removeOldest(_ entry: HapticDemoModel.LogEntry) {
+        guard let day = lastIndex(where: { $0.entries.last?.id == entry.id }) else { return }
+        self[day].entries.removeLast()
+        if self[day].entries.isEmpty { remove(at: day) }
     }
 }
 

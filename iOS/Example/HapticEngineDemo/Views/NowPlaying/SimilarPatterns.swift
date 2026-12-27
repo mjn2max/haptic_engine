@@ -20,7 +20,8 @@ struct SimilarPatterns: View {
             SectionTitle("More in \(pattern.category.title)")
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
+                    // Lazy, as a category can hold four hundred.
+                    LazyHStack(spacing: 8) {
                         ForEach(patterns, id: \.self) { similar in
                             chip(similar, isSelected: similar == pattern)
                                 .id(similar)
@@ -28,6 +29,8 @@ struct SimilarPatterns: View {
                     }
                 }
                 .scrollIndicators(.hidden)
+                // As tall as its chips: a lazy row would otherwise take whatever height it's offered.
+                .fixedSize(horizontal: false, vertical: true)
                 // To the bar's edges, so chips scroll out under its corners rather than stopping short.
                 .padding(.horizontal, -12)
                 .contentMargins(.horizontal, 12, for: .scrollContent)

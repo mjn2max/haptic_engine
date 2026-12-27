@@ -14,22 +14,6 @@ class HapticEngineTest {
     }
 
     @Test
-    fun shorthandsPlayTheirPattern() {
-        val spy = SpyEngine()
-        spy.startSimpleHaptic()
-        spy.startComplexHaptic()
-        spy.startTickHaptic()
-        spy.startSuccessHaptic()
-        spy.startWarningHaptic()
-        spy.startErrorHaptic()
-        spy.startHeartbeatHaptic()
-        spy.startKnockHaptic()
-        spy.startRumbleHaptic()
-        spy.startPulseHaptic()
-        assertEquals(HapticPattern.entries.take(10), spy.played)
-    }
-
-    @Test
     fun stopDefaultsToDoingNothing() {
         // Implementations written before `stop()` existed still compile, and calling it is safe.
         val spy = SpyEngine()

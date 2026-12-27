@@ -14,11 +14,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,6 +64,9 @@ object LaunchReveal {
  */
 val LocalLaunchRevealStart = compositionLocalOf<Long?> { Long.MIN_VALUE / 2 }
 
+/** [prefersReducedMotion], read once at launch: asking the system for every tile added up while scrolling. */
+val LocalReducedMotion = staticCompositionLocalOf { false }
+
 /** Whether the system's animations are off, Android's closest setting to iOS's Reduce Motion. */
 fun Context.prefersReducedMotion(): Boolean =
     Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -78,14 +81,13 @@ fun Modifier.launchRise(delayMs: Long, distance: Dp): Modifier =
 
 private fun Modifier.launchReveal(delayMs: Long, offset: Dp, scale: Float, blur: Dp): Modifier = composed {
     val start = LocalLaunchRevealStart.current
-    val reduceMotion = LocalContext.current.prefersReducedMotion()
+    // Built after its turn was over, such as a pattern scrolled to later: nothing to animate, then or ever.
+    val isLate = remember { start != null && SystemClock.uptimeMillis() - start >= delayMs + LaunchReveal.DURATION_MS }
+    if (isLate) return@composed this
+    val reduceMotion = LocalReducedMotion.current
     val offsetPx = with(LocalDensity.current) { offset.toPx() }
     val blurPx = with(LocalDensity.current) { blur.toPx() }
-    // Built after its turn was over, such as a pattern scrolled to later: no animation then.
-    val progress = remember {
-        val isLate = start != null && SystemClock.uptimeMillis() - start >= delayMs + LaunchReveal.DURATION_MS
-        Animatable(if (isLate) 1f else 0f)
-    }
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(start) {
         if (start == null || progress.value == 1f) return@LaunchedEffect
         // What's left of the wait for its turn: all of it if built early, none if built late.

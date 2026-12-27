@@ -52,6 +52,26 @@ extension PatternIcon {
     }
 }
 
+/// Tells a tile or row whether its pattern is playing and whether it's a favorite.
+///
+/// Asked for here, around each one, rather than by the grid or list for all of them: only those on screen are
+/// built, so a play updates a screenful. Asked for there, it went through all four thousand patterns.
+struct PatternState<Content: View>: View {
+    private let pattern: HapticPattern
+    private let content: (_ isPlaying: Bool, _ isFavorite: Bool) -> Content
+
+    init(_ pattern: HapticPattern, @ViewBuilder content: @escaping (_ isPlaying: Bool, _ isFavorite: Bool) -> Content) {
+        self.pattern = pattern
+        self.content = content
+    }
+
+    @Environment(HapticDemoModel.self) private var model
+
+    var body: some View {
+        content(model.nowPlaying?.pattern == pattern, model.isFavorite(pattern))
+    }
+}
+
 extension View {
     /// The actions every pattern offers wherever it appears: a context menu on touch and hold, and the
     /// same actions for VoiceOver.

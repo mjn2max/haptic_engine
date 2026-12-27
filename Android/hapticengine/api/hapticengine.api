@@ -1,16 +1,6 @@
 public abstract interface class dev/codepassion/hapticengine/HapticEngine {
 	public abstract fun isHapticsSupported ()Z
 	public abstract fun play (Ldev/codepassion/hapticengine/HapticPattern;)V
-	public fun startComplexHaptic ()V
-	public fun startErrorHaptic ()V
-	public fun startHeartbeatHaptic ()V
-	public fun startKnockHaptic ()V
-	public fun startPulseHaptic ()V
-	public fun startRumbleHaptic ()V
-	public fun startSimpleHaptic ()V
-	public fun startSuccessHaptic ()V
-	public fun startTickHaptic ()V
-	public fun startWarningHaptic ()V
 	public fun stop ()V
 }
 

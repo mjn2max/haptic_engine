@@ -67,7 +67,8 @@ enum PatternCatalog {
 /// What's typed in the search field, ready to match patterns.
 ///
 /// A pattern matches when every word typed starts a word in its name, description or category, ignoring
-/// case and accents. Its name in code counts too, so `heavyMetalHit` finds it, as does a copied line. Matching word starts, not any fragment, keeps "rain" from finding "fine-grained".
+/// case and accents. Its name in code counts too, so `heavyMetalHit` finds it, as does a copied line.
+/// Matching word starts, not any fragment, keeps "rain" from finding "fine-grained".
 /// Text with no letters or digits, such as "-", searches for nothing, so the patterns stay in view.
 struct PatternSearch: Equatable {
     private let words: [String]
@@ -85,6 +86,12 @@ struct PatternSearch: Equatable {
         return words.allSatisfy { word in
             patternWords.contains { $0.hasPrefix(word) }
         }
+    }
+
+    /// Gets the words ready in the background, as search opens: worked out on the first letter typed, they
+    /// held up the keyboard.
+    static func prepare() {
+        Task.detached(priority: .userInitiated) { _ = index }
     }
 
     /// Each pattern's words, folded once rather than on every keystroke for all four thousand patterns.

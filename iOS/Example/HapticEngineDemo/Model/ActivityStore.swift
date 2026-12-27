@@ -29,40 +29,88 @@ final class ActivityRecord {
 /// oldest going first.
 ///
 /// `HapticDemoModel` keeps the log in memory too, for the screen to read, and writes each change through.
-/// Saved at once, so a quit or a crash loses nothing.
-@MainActor
-final class ActivityStore {
+/// Saved right away, so a quit or a crash loses nothing.
+///
+/// All of it on a queue of its own: opening the store held up the launch, and saving each play held up the
+/// main thread just as the tapped pattern started animating. Serial, so changes are saved in the order they're
+/// made: a delete can't overtake the add before it, as it could from separate tasks calling an actor.
+// `@unchecked` because the context and count are only ever touched on `queue`.
+final class ActivityStore: @unchecked Sendable {
     static let limit = 1000
 
-    private let context: ModelContext
-    /// How many records are saved, kept as they change so a play needn't ask the store.
-    private var count: Int
-
-    init(container: ModelContainer) {
-        context = ModelContext(container)
+    private let queue = DispatchQueue(label: "dev.codepassion.HapticEngineDemo.activity", qos: .userInitiated)
+    private let makeContainer: @Sendable () -> ModelContainer
+    /// Opened by the first use, on `queue`.
+    private lazy var context: ModelContext = {
+        let context = ModelContext(makeContainer())
         context.autosaveEnabled = false
-        count = (try? context.fetchCount(FetchDescriptor<ActivityRecord>())) ?? 0
+        return context
+    }()
+    /// How many records are saved, kept as they change so a play needn't ask the store.
+    private lazy var count = countRecords() ?? 0
+
+    init(container: @escaping @Sendable () -> ModelContainer) {
+        makeContainer = container
     }
 
     /// In the app's Application Support folder. Should that fail, as when the disk is full, in memory:
     /// the log then lasts until the app quits, as it used to, rather than the app failing to launch.
     static func onDisk() -> ActivityStore {
-        do {
-            return ActivityStore(container: try ModelContainer(for: ActivityRecord.self))
-        } catch {
-            return inMemory()
-        }
+        ActivityStore { (try? ModelContainer(for: ActivityRecord.self)) ?? makeInMemoryContainer() }
     }
 
     /// For tests, previews and UI tests, which start empty and save nothing.
     static func inMemory() -> ActivityStore {
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
-        // An in-memory store has no file to fail on.
-        return ActivityStore(container: try! ModelContainer(for: ActivityRecord.self, configurations: configuration))
+        ActivityStore { makeInMemoryContainer() }
     }
 
-    /// Newest first.
+    private static func makeInMemoryContainer() -> ModelContainer {
+        // An in-memory store has no file to fail on.
+        try! ModelContainer(for: ActivityRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+
+    /// Hands over the saved entries, newest first, as they are before any change made after this call.
+    func load(then handle: @escaping @MainActor @Sendable ([HapticDemoModel.LogEntry]) -> Void) {
+        queue.async {
+            let entries = self.fetch()
+            Task { @MainActor in handle(entries) }
+        }
+    }
+
+    /// The saved entries, newest first, once every change so far is saved. Waits, so for tests only.
     func load() -> [HapticDemoModel.LogEntry] {
+        queue.sync { fetch() }
+    }
+
+    func add(_ entry: HapticDemoModel.LogEntry) {
+        queue.async { [self] in
+            // Before inserting, which the first count would otherwise include.
+            count += 1
+            context.insert(ActivityRecord(id: entry.id, date: entry.date, pattern: entry.pattern.rawValue))
+            removeOldest()
+            save()
+        }
+    }
+
+    func delete(_ id: UUID) {
+        queue.async { [self] in
+            try? context.delete(model: ActivityRecord.self, where: #Predicate { $0.id == id })
+            count = countRecords() ?? max(count - 1, 0)
+            save()
+        }
+    }
+
+    func deleteAll() {
+        queue.async { [self] in
+            try? context.delete(model: ActivityRecord.self)
+            count = 0
+            save()
+        }
+    }
+
+    // MARK: On `queue`
+
+    private func fetch() -> [HapticDemoModel.LogEntry] {
         var newestFirst = FetchDescriptor<ActivityRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)])
         newestFirst.fetchLimit = Self.limit
         let records = (try? context.fetch(newestFirst)) ?? []
@@ -73,23 +121,8 @@ final class ActivityStore {
         }
     }
 
-    func add(_ entry: HapticDemoModel.LogEntry) {
-        context.insert(ActivityRecord(id: entry.id, date: entry.date, pattern: entry.pattern.rawValue))
-        count += 1
-        removeOldest()
-        save()
-    }
-
-    func delete(_ id: UUID) {
-        try? context.delete(model: ActivityRecord.self, where: #Predicate { $0.id == id })
-        count = (try? context.fetchCount(FetchDescriptor<ActivityRecord>())) ?? max(count - 1, 0)
-        save()
-    }
-
-    func deleteAll() {
-        try? context.delete(model: ActivityRecord.self)
-        count = 0
-        save()
+    private func countRecords() -> Int? {
+        try? context.fetchCount(FetchDescriptor<ActivityRecord>())
     }
 
     /// Down to the limit. Only looks at the store once there's something to remove.

@@ -70,10 +70,9 @@ All notable changes to this project are documented here. The format follows
   navigating away and back.
 - iOS demo: `-MockHaptics YES` launch argument (debug builds) to try the UI in the Simulator.
 - iOS: eight new patterns: tick, success, warning, error, heartbeat, knock, rumble and pulse.
-- iOS: `HapticPattern` enum and `HapticEngineProtocol.play(_:)` to play any pattern. The
-  `start…Haptic()` methods, including the new `startTickHaptic()` and so on, are now shorthands for it.
+- iOS: `HapticPattern` enum and `HapticEngineProtocol.play(_:)` to play any pattern.
 - Android library (`Android/hapticengine`) with the same API and patterns as iOS, requiring API 26+:
-  a `HapticPattern` enum, `HapticEngine.play(pattern)`, and all ten `start…Haptic()` shorthands.
+  a `HapticPattern` enum and `HapticEngine.play(pattern)`.
 - Android: taps play as haptic primitives on Android 12+ phones that support them, falling back to a
   vibration waveform elsewhere.
 - `HapticPattern.duration` (iOS, seconds) and `HapticPattern.durationMs` (Android), to time UI to a
@@ -93,6 +92,10 @@ All notable changes to this project are documented here. The format follows
 - CI for iOS and Android, and Dependabot updates.
 
 ### Changed
+- Demo apps: smoother again. The first letter of a search no longer waits for four thousand patterns' words;
+  on iOS the history loads and saves in the background; and on Android dragging the now-playing bar or
+  sliding the keyboard no longer updates the whole screen on every frame.
+- Android demo: the release build is shrunk with R8, from 13 MB to 2 MB. The library needs no rules for it.
 - iOS demo: smoother. Resizing the now-playing bar no longer updates the whole screen on every frame,
   only the patterns' fade; its details are no longer rebuilt as it's dragged; playing a pattern updates
   only the tiles that start or stop playing; and search folds each pattern's words once instead of on
@@ -121,6 +124,8 @@ All notable changes to this project are documented here. The format follows
 - iOS: removed a silent zero-strength tap at the start of the simple pattern.
 
 ### Removed
+- `startSimpleHaptic()` and `startComplexHaptic()` on iOS, from before `play(_:)`: use `play(.simple)` and
+  `play(.complex)`.
 - watchOS support. Core Haptics isn't available there, so the package doesn't build for watchOS.
 
 [Unreleased]: https://github.com/mjn2max/haptic_engine/compare/1.0.0...HEAD

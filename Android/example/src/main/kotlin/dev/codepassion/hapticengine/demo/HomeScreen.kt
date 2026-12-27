@@ -8,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,9 +82,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The home screen: every pattern, searched or filtered from the top bar, with the now-playing bar pinned at
@@ -140,9 +141,10 @@ fun HomeScreen(viewModel: HapticDemoViewModel, isInFront: Boolean, onOpenMenu: (
             if (isSearchOpen && PatternSearch(query).isEmpty) isSearchOpen = false
         }
     }
-    // Playing a result puts the keyboard away, so the now-playing bar can show it.
-    LaunchedEffect(viewModel.nowPlaying?.id) {
-        if (viewModel.nowPlaying != null) keyboard?.hide()
+    // Gets the words ready in the background, as search opens: worked out on the first letter typed, they held
+    // up the keyboard.
+    LaunchedEffect(isSearchOpen) {
+        if (isSearchOpen) withContext(Dispatchers.Default) { PatternSearch.prepare() }
     }
     BackHandler(enabled = isSearchOpen) { closeSearch() }
     // Only while the patterns are in front: not beneath the menu, nor once another screen replaces them.
@@ -158,7 +160,10 @@ fun HomeScreen(viewModel: HapticDemoViewModel, isInFront: Boolean, onOpenMenu: (
         }
     }
 
-    val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
+    // Only whether it's there: its height changes on every frame as it slides, and would update the whole screen.
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val isImeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     Column(modifier.fillMaxSize().background(colors.background)) {
         TopBar(
             viewModel = viewModel,
@@ -216,8 +221,19 @@ fun HomeScreen(viewModel: HapticDemoViewModel, isInFront: Boolean, onOpenMenu: (
     if (isFilterOpen) {
         FilterPanel(viewModel, onDismiss = { isFilterOpen = false })
     }
-    // Announces each pattern as it plays, for TalkBack.
+    PlaybackEffects(viewModel)
+}
+
+/** What each play sets off. On its own, so a play doesn't update the whole screen. */
+@Composable
+private fun PlaybackEffects(viewModel: HapticDemoViewModel) {
+    val keyboard = LocalSoftwareKeyboardController.current
     val playing = viewModel.nowPlaying
+    // Playing a result puts the keyboard away, so the now-playing bar can show it.
+    LaunchedEffect(playing?.id) {
+        if (playing != null) keyboard?.hide()
+    }
+    // Announces each pattern as it plays, for TalkBack.
     Box(Modifier.size(0.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = playing?.let { "Playing ${it.pattern.title}" } ?: "" })
 }
 

@@ -218,7 +218,36 @@ struct HapticDemoModelTests {
         #expect(model.log.first?.pattern == patterns.last)
     }
 
-    @Test func logIsSavedBetweenLaunches() throws {
+    /// Waits for the saved log, which loads in the background.
+    private func loadLog(_ model: HapticDemoModel) async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while !model.isLogLoaded, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(model.isLogLoaded)
+    }
+
+    @Test func playsWhileTheLogLoadsStayOnTop() async throws {
+        let activity = ActivityStore.inMemory()
+        activity.add(HapticDemoModel.LogEntry(date: .now.addingTimeInterval(-60), pattern: .rain))
+        let model = HapticDemoModel(engine: engine, preferences: Preferences(defaults: defaults), activity: activity, playbackQueue: queue)
+        model.play(.tick)
+        try await loadLog(model)
+        #expect(model.log.map(\.pattern) == [.tick, .rain])
+        #expect(model.logDays.flatMap(\.entries) == model.log)
+        #expect(model.recentPatterns == [.tick, .rain])
+        #expect(activity.load() == model.log)
+    }
+
+    @Test func clearingWhileTheLogLoadsClearsItAll() async throws {
+        let activity = ActivityStore.inMemory()
+        activity.add(HapticDemoModel.LogEntry(pattern: .rain))
+        let model = HapticDemoModel(engine: engine, preferences: Preferences(defaults: defaults), activity: activity, playbackQueue: queue)
+        model.clearLog()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(model.log.isEmpty)
+        #expect(activity.load().isEmpty)
+    }
+
+    @Test func logIsSavedBetweenLaunches() async throws {
         let activity = ActivityStore.inMemory()
         let model = HapticDemoModel(engine: engine, preferences: Preferences(defaults: defaults), activity: activity, playbackQueue: queue)
         model.play(.tick)
@@ -227,7 +256,9 @@ struct HapticDemoModelTests {
         model.deleteEntry(try #require(model.log.first { $0.pattern == .coin }))
 
         let relaunched = HapticDemoModel(engine: engine, preferences: Preferences(defaults: defaults), activity: activity, playbackQueue: queue)
+        try await loadLog(relaunched)
         #expect(relaunched.log == model.log)
+        #expect(relaunched.logDays.flatMap(\.entries) == model.log)
         relaunched.clearLog()
         #expect(activity.load().isEmpty)
     }

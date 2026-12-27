@@ -15,7 +15,7 @@ enum PatternFilter: Hashable, Identifiable {
     case recent
     case category(HapticPattern.Category)
 
-    /// Every filter, in the order the filter menu shows them. New categories join automatically.
+    /// Every filter, in the order the filter panel shows them. New categories join automatically.
     static var allFilters: [PatternFilter] {
         [.all, .favorites, .recent] + HapticPattern.Category.allCases.map(PatternFilter.category)
     }
@@ -31,7 +31,7 @@ enum PatternFilter: Hashable, Identifiable {
         }
     }
 
-    /// Shown in the filter menu, and on its toolbar button so the button says what's showing.
+    /// Shown in the filter panel, and on its toolbar button so the button says what's showing.
     var systemImage: String {
         switch self {
         case .all: "line.3.horizontal.decrease"

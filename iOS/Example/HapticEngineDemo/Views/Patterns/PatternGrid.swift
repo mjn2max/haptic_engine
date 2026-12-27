@@ -13,7 +13,6 @@ struct PatternGrid: View {
     var firstRow: Double = 0
     /// How many tiles fit across, for where each one comes in the launch wave: see `columnCount(width:)`.
     var columnCount = 1
-    @Environment(HapticDemoModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     nonisolated private static let spacing: CGFloat = 12
@@ -30,12 +29,13 @@ struct PatternGrid: View {
     }
 
     var body: some View {
-        let playing = model.nowPlaying?.pattern
         let columns = [GridItem(.adaptive(minimum: Self.minimumWidth(for: dynamicTypeSize)), spacing: Self.spacing)]
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(Array(patterns.enumerated()), id: \.element) { offset, pattern in
-                PatternTile(pattern: pattern, isPlaying: pattern == playing, isFavorite: model.isFavorite(pattern))
-                    .launchReveal(row: firstRow + Double(offset / columnCount), column: offset % columnCount)
+                PatternState(pattern) { isPlaying, isFavorite in
+                    PatternTile(pattern: pattern, isPlaying: isPlaying, isFavorite: isFavorite)
+                }
+                .launchReveal(row: firstRow + Double(offset / columnCount), column: offset % columnCount)
             }
         }
     }

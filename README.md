@@ -293,10 +293,9 @@ haptics.play(HapticPattern.Success);
 | Every pattern | `HapticPattern.allCases` | `HapticPattern.entries` |
 | How long a pattern plays | `HapticPattern.duration: TimeInterval` (seconds) | `HapticPattern.durationMs: Long` |
 | A pattern's taps and holds | `HapticPattern.events: [HapticPatternEvent]` (times in seconds) | `HapticPattern.events: List<HapticPatternEvent>` (times in milliseconds) |
-| Shorthands for the first ten | `startSimpleHaptic()`, `startComplexHaptic()`, `startTickHaptic()`, `startSuccessHaptic()`, `startWarningHaptic()`, `startErrorHaptic()`, `startHeartbeatHaptic()`, `startKnockHaptic()`, `startRumbleHaptic()`, `startPulseHaptic()` | Same |
 
-`stop()` and the `start…Haptic()` shorthands come from a protocol extension on iOS and default interface
-methods on Android, so your own implementations only provide `isHapticsSupported` and `play`.
+`stop()` comes from a protocol extension on iOS and a default interface method on Android, so your own
+implementations only provide `isHapticsSupported` and `play`.
 
 ## Platform differences
 

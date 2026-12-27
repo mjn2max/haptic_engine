@@ -12,7 +12,7 @@ import Foundation
 /// The events that make up each ``HapticPattern``.
 ///
 /// Kept separate from playback so they can be unit tested without haptic hardware.
-/// Keep the ten patterns shared with Android in step with `HapticPatterns.kt` in the Android library.
+/// Android plays copies of them: after a change, run `Android/scripts/export-patterns.sh`.
 enum HapticPatterns {
     // Timings in seconds. Each pattern has its own, so tuning one can't change another.
     static let simpleTapInterval: TimeInterval = 0.1
@@ -28,7 +28,7 @@ enum HapticPatterns {
 
     /// The only way in, so playback and tests always build patterns the same way.
     static func events(for pattern: HapticPattern) -> [CHHapticEvent] {
-        // The 900 family patterns are built from their place in their family: see `PatternFamilies.swift`.
+        // The generated patterns are built from their place in their family: see `PatternFamilies.swift`.
         if let variant = pattern.variant { return events(for: variant) }
         return switch pattern {
         case .simple: simple()
@@ -286,7 +286,7 @@ enum HapticPatterns {
         }
     }
 
-    // MARK: Builders for the patterns beyond the shared ten
+    // MARK: Builders for the patterns beyond the first ten
 
     /// "SOS" in Morse code. A dot is 80 ms and a dash three dots; symbols are one dot apart, letters three.
     private static func sos() -> [CHHapticEvent] {

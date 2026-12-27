@@ -135,8 +135,9 @@ object PatternCatalog {
  * What's typed in the search field, ready to match patterns. Mirrors `PatternSearch` on iOS.
  *
  * A pattern matches when every word typed starts a word in its name, description or category, ignoring
- * case and accents. Its name in code counts too, so `HeavyMetalHit` finds it, as does a copied line. Matching word starts, not any fragment, keeps "rain" from finding "fine-grained". Text
- * with no letters or digits, such as "-", searches for nothing, so the patterns stay in view.
+ * case and accents. Its name in code counts too, so `HeavyMetalHit` finds it, as does a copied line.
+ * Matching word starts, not any fragment, keeps "rain" from finding "fine-grained". Text with no letters or
+ * digits, such as "-", searches for nothing, so the patterns stay in view.
  */
 @Immutable
 class PatternSearch(query: String) {
@@ -155,6 +156,11 @@ class PatternSearch(query: String) {
     override fun hashCode(): Int = words.hashCode()
 
     companion object {
+        /** Works out the words ahead of the first search. Slow enough to call off the main thread. */
+        fun prepare() {
+            index
+        }
+
         /** Each pattern's words, folded once rather than on every keystroke for all four thousand patterns. */
         private val index: Array<List<String>> by lazy {
             Array(HapticPattern.entries.size) { ordinal ->

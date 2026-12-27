@@ -16,7 +16,8 @@ struct ActivityStoreTests {
 
     /// A store in a file of its own, so reopening it is like launching again.
     private func makeStore(at url: URL) throws -> ActivityStore {
-        ActivityStore(container: try ModelContainer(for: ActivityRecord.self, configurations: ModelConfiguration(url: url)))
+        let container = try ModelContainer(for: ActivityRecord.self, configurations: ModelConfiguration(url: url))
+        return ActivityStore { container }
     }
 
     private func temporaryURL() -> URL {
@@ -36,6 +37,8 @@ struct ActivityStoreTests {
         entries.reversed().forEach(store.add)
         store.delete(entries[1].id)
 
+        // Saving happens on the store's own queue: let it finish, as leaving the app does.
+        #expect(store.load() == [entries[0], entries[2]])
         let reopened = try makeStore(at: url)
         #expect(reopened.load() == [entries[0], entries[2]])
     }
@@ -54,6 +57,23 @@ struct ActivityStoreTests {
         #expect(loaded.last == entries[3], "The three oldest are gone")
     }
 
+    /// Changes are saved in the background, in the order they were made.
+    @Test func savesChangesInOrder() {
+        let store = ActivityStore.inMemory()
+        for _ in 0..<50 {
+            let deleted = Entry(pattern: .tick)
+            store.add(deleted)
+            store.delete(deleted.id)
+        }
+        #expect(store.load().isEmpty)
+
+        store.add(Entry(pattern: .coin))
+        store.deleteAll()
+        let kept = Entry(pattern: .rain)
+        store.add(kept)
+        #expect(store.load() == [kept])
+    }
+
     @Test func clearsEverything() {
         let store = ActivityStore.inMemory()
         store.add(Entry(pattern: .tick))
@@ -69,7 +89,7 @@ struct ActivityStoreTests {
         context.insert(ActivityRecord(id: UUID(), date: .now, pattern: "noSuchPattern"))
         try context.save()
 
-        let store = ActivityStore(container: container)
+        let store = ActivityStore { container }
         store.add(Entry(pattern: .tick))
         #expect(store.load().map(\.pattern) == [.tick])
     }
@@ -110,6 +130,31 @@ struct ActivityDayTests {
         let days = ActivityDay.group(log, calendar: calendar)
         #expect(days.map(\.id) == [date(2, 0), date(1, 0)])
         #expect(days.first?.entries == [log[0], log[2]])
+    }
+
+    /// Kept one entry at a time, the days match splitting the whole log, across midnight and with the clock set
+    /// back, as the newest are added and the oldest removed.
+    @Test func daysKeptEntryByEntryMatchTheWholeLog() {
+        let hours = [1, 5, 23, 24, 25, 47, 49, 30, 50, 73, 10, 74, 100]
+        var log: [Entry] = []
+        var days: [ActivityDay] = []
+        func check() {
+            let whole = ActivityDay.group(log, calendar: calendar)
+            #expect(days.map(\.id) == whole.map(\.id))
+            #expect(days.map(\.entries) == whole.map(\.entries))
+        }
+        for hour in hours {
+            let entry = Entry(date: date(1, 0).addingTimeInterval(Double(hour) * 3600), pattern: .tick)
+            log.insert(entry, at: 0)
+            days.addNewest(entry, calendar: calendar)
+            if log.count > 6 { days.removeOldest(log.removeLast()) }
+            check()
+        }
+        while !log.isEmpty {
+            days.removeOldest(log.removeLast())
+            check()
+        }
+        #expect(days.isEmpty)
     }
 
     @Test func namesRecentDaysInWords() {

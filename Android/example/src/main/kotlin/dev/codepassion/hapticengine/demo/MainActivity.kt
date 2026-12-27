@@ -124,7 +124,8 @@ fun DemoApp(engineOverride: HapticEngine? = null) {
     LaunchedEffect(isMenuOpen) { if (isMenuOpen) haptics.performHapticFeedback(HapticFeedbackType.ContextClick) }
     BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
 
-    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+    val reduceMotion = remember { context.prefersReducedMotion() }
+    CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalReducedMotion provides reduceMotion) {
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = screen,
@@ -151,8 +152,8 @@ fun DemoApp(engineOverride: HapticEngine? = null) {
         // Over everything, the top bar included. Slides in from the edge its button is on.
         AnimatedVisibility(
             visible = isMenuOpen,
-            enter = if (context.prefersReducedMotion()) fadeIn() else slideInHorizontally(tween(350)) { -it },
-            exit = if (context.prefersReducedMotion()) fadeOut() else slideOutHorizontally(tween(350)) { -it },
+            enter = if (reduceMotion) fadeIn() else slideInHorizontally(tween(350)) { -it },
+            exit = if (reduceMotion) fadeOut() else slideOutHorizontally(tween(350)) { -it },
         ) {
             MenuScreen(viewModel) { action ->
                 // Pushed at once, beneath the page, so it's uncovered as the page slides away.

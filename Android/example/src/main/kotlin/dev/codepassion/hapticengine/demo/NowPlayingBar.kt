@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -81,9 +82,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -161,7 +164,7 @@ fun NowPlayingBar(
 ) {
     val colors = LocalDemoColors.current
     val lastPlayed = viewModel.lastPlayed
-    var openness by remember { mutableFloatStateOf(0f) }
+    var isOpen by remember { mutableStateOf(false) }
     val isWarning = !viewModel.isHapticsSupported && lastPlayed == null
     val shape = RoundedCornerShape(BarCollapsedHeight / 2)
     val surface by animateColorAsState(
@@ -177,7 +180,7 @@ fun NowPlayingBar(
             .fillMaxWidth()
             .padding(horizontal = BarMargin)
             .padding(top = BarMargin, bottom = BarMargin)
-            .shadow(if (openness > 0f) 16.dp else 8.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
+            .shadow(if (isOpen) 16.dp else 8.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
             .clip(shape)
             .background(surface)
             .border(0.5.dp, colors.separator, shape)
@@ -194,7 +197,7 @@ fun NowPlayingBar(
                     maxHeight = maxHeight - BarMargin * 2 - BarVerticalPadding * 2,
                     isSearching = isSearching,
                     onOpenHeightChange = onOpenHeightChange,
-                    onOpennessChange = { openness = it },
+                    onIsOpenChange = { isOpen = it },
                 )
             } else if (!viewModel.isHapticsSupported) {
                 MessageRow(Icons.Rounded.Warning, DemoTint.Orange.color, "No Vibrator on This Device", "Tap a pattern to see how it plays.")
@@ -203,11 +206,6 @@ fun NowPlayingBar(
             }
         }
     }
-}
-
-private fun Color.compositeOver(background: Color): Color {
-    val a = alpha
-    return Color(red * a + background.red * (1 - a), green * a + background.green * (1 - a), blue * a + background.blue * (1 - a), 1f)
 }
 
 /** An icon, a title and a one-line message, styled like the player so the bar keeps one shape in every state. */
@@ -242,14 +240,15 @@ private fun PlayerRow(
     maxHeight: Dp,
     isSearching: Boolean,
     onOpenHeightChange: (Dp) -> Unit,
-    onOpennessChange: (Float) -> Unit,
+    onIsOpenChange: (Boolean) -> Unit,
 ) {
     val pattern = viewModel.lastPlayed ?: return
     val playback = viewModel.nowPlaying
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val maxPx = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
+    // State, as are the rest `heightOf` reads, so what's remembered below never works from an old one.
+    val maxPx by rememberUpdatedState(with(density) { maxHeight.toPx() }.coerceAtLeast(1f))
 
     var size by remember { mutableStateOf(BarSize.Collapsed) }
     // The text's height, once that's more than the row's own, as large text is.
@@ -312,15 +311,19 @@ private fun PlayerRow(
     // The bar leaves while the keyboard is up, and comes back collapsed: the patterns get their room back.
     val currentOnOpenHeightChange by rememberUpdatedState(onOpenHeightChange)
     DisposableEffect(Unit) { onDispose { currentOnOpenHeightChange(0.dp) } }
-    val openness = run {
+    // The height changes on every frame of a drag, so it and what follows from it are only read where the bar is
+    // measured and drawn. Read here, they had the whole bar, details included, put together again each frame.
+    fun openness(): Float {
         val range = heightOf(BarSize.Summary) - heightOf(BarSize.Collapsed)
-        if (range <= 0f) 0f else ((height.value - heightOf(BarSize.Collapsed)) / range).coerceIn(0f, 1f)
+        return if (range <= 0f) 0f else ((height.value - heightOf(BarSize.Collapsed)) / range).coerceIn(0f, 1f)
     }
-    val fullness = run {
+    fun fullness(): Float {
         val range = heightOf(BarSize.Full) - heightOf(BarSize.Summary)
-        if (range <= 0f) (if (size == BarSize.Full) 1f else 0f) else ((height.value - heightOf(BarSize.Summary)) / range).coerceIn(0f, 1f)
+        return if (range <= 0f) (if (size == BarSize.Full) 1f else 0f) else ((height.value - heightOf(BarSize.Summary)) / range).coerceIn(0f, 1f)
     }
-    LaunchedEffect(openness) { onOpennessChange(openness) }
+    val isOpen by remember { derivedStateOf { openness() > 0f } }
+    val showsSimilar by remember { derivedStateOf { fullness() > 0.4f } }
+    LaunchedEffect(isOpen) { onIsOpenChange(isOpen) }
 
     // Back closes the open bar before leaving the screen, as it would a sheet.
     BackHandler(enabled = size != BarSize.Collapsed) { settle(BarSize.Collapsed) }
@@ -348,7 +351,8 @@ private fun PlayerRow(
         },
     )
 
-    Box(Modifier.fillMaxWidth().height(with(density) { maxOf(height.value, rowHeight.toFloat()).toDp() } + BarVerticalPadding * 2)) {
+    val paddingPx = with(density) { (BarVerticalPadding * 2).toPx() }
+    Box(Modifier.fillMaxWidth().heightPx { maxOf(height.value, rowHeight.toFloat()) + paddingPx }) {
         Column(Modifier.padding(start = 12.dp, end = 6.dp, top = BarVerticalPadding, bottom = BarVerticalPadding)) {
             Row(
                 Modifier
@@ -388,12 +392,12 @@ private fun PlayerRow(
                 }
             }
             // Only built while open or opening: built collapsed, they'd cost every play a rebuild nobody sees.
-            if (openness > 0f || size != BarSize.Collapsed || summaryEnd == 0f) {
+            if (isOpen || size != BarSize.Collapsed || summaryEnd == 0f) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(with(density) { (height.value - rowHeight).coerceAtLeast(0f).toDp() })
-                        .graphicsLayer { alpha = openness }
+                        .heightPx { height.value - rowHeight }
+                        .graphicsLayer { alpha = openness() }
                         .then(if (size != BarSize.Full) drag else Modifier),
                 ) {
                     Column(
@@ -414,13 +418,13 @@ private fun PlayerRow(
                         if (!pinsSimilar) SimilarPatterns(pattern, viewModel::play)
                     }
                     // Pinned rather than at the end of the details, so it stays in one place whichever pattern plays.
-                    if (pinsSimilar && fullness > 0.4f) {
+                    if (pinsSimilar && showsSimilar) {
                         SimilarPatterns(
                             pattern = pattern,
                             onPlay = viewModel::play,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .graphicsLayer { alpha = (fullness - 0.4f) / 0.6f },
+                                .graphicsLayer { alpha = ((fullness() - 0.4f) / 0.6f).coerceAtLeast(0f) },
                         )
                     }
                 }
@@ -431,6 +435,13 @@ private fun PlayerRow(
             modifier = Modifier.align(Alignment.TopCenter).then(drag),
         )
     }
+}
+
+/** Exactly [height] pixels tall. Read only as it's measured, so following an animation costs no recomposition. */
+private fun Modifier.heightPx(height: () -> Float): Modifier = layout { measurable, constraints ->
+    val pixels = height().roundToInt().coerceAtLeast(0).coerceIn(constraints.minHeight, constraints.maxHeight)
+    val placeable = measurable.measure(constraints.copy(minHeight = pixels, maxHeight = pixels))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /** A tap shows or hides the details: never a replay, so a tap that misses the star can't play by surprise. */
@@ -742,7 +753,7 @@ private fun EventList(events: List<HapticPatternEvent>, tint: Color) {
                 Text(seconds(event.timeMs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 52.dp))
                 Box(
                     Modifier
-                        .size(if (event.kind == HapticPatternEvent.Kind.Tap) 7.dp else 7.dp)
+                        .size(7.dp)
                         .background(MaterialTheme.colorScheme.onSurfaceVariant, if (event.kind == HapticPatternEvent.Kind.Tap) CircleShape else RoundedCornerShape(2.dp)),
                 )
                 Text(kind, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

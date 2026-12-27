@@ -78,8 +78,8 @@ sealed interface EmptyState {
  * Every pattern, filtered from the top bar or by a search, in the layout the user picked. Mirrors
  * `PatternsView.swift`.
  *
- * @param bottomPadding room below the patterns for the now-playing bar, so the last ones can scroll clear
- *   of it.
+ * @param contentPadding with room below the patterns for the now-playing bar, so the last ones can scroll
+ *   clear of it.
  */
 @Composable
 fun PatternsView(
@@ -93,8 +93,6 @@ fun PatternsView(
     modifier: Modifier = Modifier,
 ) {
     val layout = viewModel.layout
-    val playing = viewModel.nowPlaying?.pattern
-    val favorites = viewModel.favorites
 
     // Wider at the largest text sizes, so names fit two to a row rather than breaking mid-word in three.
     val minWidth = if (LocalDensity.current.fontScale > 1.3f) GRID_MIN_WIDTH_LARGE_TEXT else GRID_MIN_WIDTH
@@ -143,7 +141,7 @@ fun PatternsView(
                     row += 0.5
                 }
                 val firstRow = row
-                patterns(section, layout, firstRow, columnCount, playing, favorites, viewModel)
+                patterns(section, layout, firstRow, columnCount, viewModel)
                 row += ((section.patterns.size + columnCount - 1) / columnCount).toDouble()
             }
             if (footerCount != null) {
@@ -161,13 +159,12 @@ private fun LazyGridScope.patterns(
     layout: PatternLayout,
     firstRow: Double,
     columnCount: Int,
-    playing: HapticPattern?,
-    favorites: List<HapticPattern>,
     viewModel: HapticDemoViewModel,
 ) {
     itemsIndexed(section.patterns, key = { _, pattern -> "${section.id}-${pattern.name}" }, contentType = { _, _ -> layout }) { offset, pattern ->
-        val isFavorite = pattern in favorites
-        val isPlaying = pattern == playing
+        // Read here, not by the grid, so a play updates only the patterns on screen.
+        val isFavorite = viewModel.isFavorite(pattern)
+        val isPlaying = viewModel.nowPlaying?.pattern == pattern
         when (layout) {
             PatternLayout.Grid -> PatternTile(
                 pattern, isPlaying, isFavorite,

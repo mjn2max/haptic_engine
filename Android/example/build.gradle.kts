@@ -25,6 +25,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildTypes {
+        release {
+            // Without it, the app shipped every Material icon there is. No rules needed, for the demo or the library.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+
     // The view model reads the clock through `SystemClock`, which unit tests on the JVM only stub.
     testOptions {
         unitTests.isReturnDefaultValues = true

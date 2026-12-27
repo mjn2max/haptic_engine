@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -111,13 +112,9 @@ fun PlayingIndicator(tint: Color, modifier: Modifier = Modifier) {
 /** Shrinks slightly while pressed, so a tap feels physical even without haptics. */
 fun Modifier.pressScale(interactionSource: MutableInteractionSource): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsStateCompat(if (pressed) 0.96f else 1f)
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, snappy(), label = "press")
     graphicsLayer { scaleX = scale; scaleY = scale }
 }
-
-@Composable
-private fun animateFloatAsStateCompat(target: Float) =
-    androidx.compose.animation.core.animateFloatAsState(target, snappy(), label = "press")
 
 /** A small uppercase heading over a group of rows or tiles, as in a system inset list. */
 @Composable

@@ -13,8 +13,7 @@
 ///
 /// Depend on this protocol rather than ``HapticEngine`` so you can substitute a
 /// mock in tests and SwiftUI previews, where haptic hardware is unavailable.
-/// A conforming type only needs ``isHapticsSupported`` and ``play(_:)``; ``stop()`` and the
-/// `start…Haptic()` methods are provided for you.
+/// A conforming type only needs ``isHapticsSupported`` and ``play(_:)``; ``stop()`` is provided for you.
 ///
 /// Conforming types are `Sendable`, so an engine can be shared across actors and tasks.
 public protocol HapticEngineProtocol: Sendable {
@@ -38,37 +37,4 @@ public protocol HapticEngineProtocol: Sendable {
 
 public extension HapticEngineProtocol {
     func stop() {}
-}
-
-// Shorthands for each pattern. Android's `HapticEngine` interface has the same ones, as default methods.
-public extension HapticEngineProtocol {
-    /// Plays ``HapticPattern/simple``.
-    func startSimpleHaptic() { play(.simple) }
-
-    /// Plays ``HapticPattern/complex``.
-    func startComplexHaptic() { play(.complex) }
-
-    /// Plays ``HapticPattern/tick``.
-    func startTickHaptic() { play(.tick) }
-
-    /// Plays ``HapticPattern/success``.
-    func startSuccessHaptic() { play(.success) }
-
-    /// Plays ``HapticPattern/warning``.
-    func startWarningHaptic() { play(.warning) }
-
-    /// Plays ``HapticPattern/error``.
-    func startErrorHaptic() { play(.error) }
-
-    /// Plays ``HapticPattern/heartbeat``.
-    func startHeartbeatHaptic() { play(.heartbeat) }
-
-    /// Plays ``HapticPattern/knock``.
-    func startKnockHaptic() { play(.knock) }
-
-    /// Plays ``HapticPattern/rumble``.
-    func startRumbleHaptic() { play(.rumble) }
-
-    /// Plays ``HapticPattern/pulse``.
-    func startPulseHaptic() { play(.pulse) }
 }

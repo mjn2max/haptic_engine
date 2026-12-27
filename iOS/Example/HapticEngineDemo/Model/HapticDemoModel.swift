@@ -74,12 +74,10 @@ final class HapticDemoModel {
         didSet { preferences.layout = layout }
     }
     /// Newest first. Only records a pattern when it differs from the one before, so replays don't add entries.
-    /// Saved between launches.
-    private(set) var log: [LogEntry] {
-        didSet { logDays = ActivityDay.group(log) }
-    }
-    /// The log split into days, for the activity screen. Grouped when the log changes, not on every
-    /// redraw: a thousand entries were regrouped each time a replay started or stopped.
+    /// Saved between launches; empty for a moment at launch, until what was saved has loaded.
+    private(set) var log: [LogEntry] = []
+    /// The log split into days, for the activity screen. Kept as the log changes, not worked out on every
+    /// redraw or play, which would go through a thousand entries each time.
     private(set) var logDays: [ActivityDay] = []
     /// The patterns in the log, newest first, each once: what the Recent filter shows.
     ///
@@ -93,6 +91,8 @@ final class HapticDemoModel {
     /// Whether a pattern that offered Stop ended just now, and a finger may be on its way there.
     @ObservationIgnored private var hasJustEnded = false
     @ObservationIgnored private var playbackEndTask: Task<Void, Never>?
+    /// Whether the saved log has loaded, or been cleared before it could.
+    private(set) var isLogLoaded = false
 
     var isHapticsSupported: Bool { engine.isHapticsSupported }
 
@@ -110,8 +110,16 @@ final class HapticDemoModel {
         favorites = preferences.favorites
         filter = preferences.filter
         layout = preferences.layout
-        log = self.activity.load()
-        logDays = ActivityDay.group(log)
+        self.activity.load { [weak self] saved in self?.showSavedLog(saved) }
+    }
+
+    /// Adds the saved log beneath anything played while it loaded.
+    private func showSavedLog(_ saved: [LogEntry]) {
+        guard !isLogLoaded else { return }
+        isLogLoaded = true
+        guard !saved.isEmpty else { return }
+        log = Array((log + saved).prefix(Self.logLimit))
+        regroupLog()
         refreshRecentPatterns()
     }
 
@@ -151,7 +159,8 @@ final class HapticDemoModel {
         if log.first?.pattern != pattern {
             let entry = LogEntry(pattern: pattern)
             log.insert(entry, at: 0)
-            if log.count > Self.logLimit { log.removeLast(log.count - Self.logLimit) }
+            logDays.addNewest(entry)
+            if log.count > Self.logLimit { logDays.removeOldest(log.removeLast()) }
             activity.add(entry)
             if filter != .recent { refreshRecentPatterns() }
         }
@@ -219,12 +228,16 @@ final class HapticDemoModel {
 
     func deleteEntry(_ entry: LogEntry) {
         log.removeAll { $0.id == entry.id }
+        regroupLog()
         activity.delete(entry.id)
         refreshRecentPatterns()
     }
 
     func clearLog() {
         log.removeAll()
+        logDays.removeAll()
+        // Cleared means cleared, even if what was saved is still on its way.
+        isLogLoaded = true
         activity.deleteAll()
         refreshRecentPatterns()
     }
