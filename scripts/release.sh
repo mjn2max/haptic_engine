@@ -118,7 +118,7 @@ if [ "$mode" = check ]; then
 fi
 
 echo
-echo "This uploads dev.codepassion:hapticengine:$version to Maven Central, then pushes the tag $version,"
+echo "This uploads io.github.mjn2max:hapticengine:$version to Maven Central, then pushes the tag $version,"
 echo "which releases the Swift package at $(git rev-parse --short HEAD). A released version can't be changed."
 read -r -p "Type $version to release: " answer
 [ "$answer" = "$version" ] || fail "stopped; nothing was published."

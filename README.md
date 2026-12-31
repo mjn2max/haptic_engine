@@ -87,7 +87,7 @@ In your module's `build.gradle.kts` (Maven Central is in the default repositorie
 
 ```kotlin
 dependencies {
-    implementation("dev.codepassion:hapticengine:1.0.0")
+    implementation("io.github.mjn2max:hapticengine:1.0.0")
 }
 ```
 

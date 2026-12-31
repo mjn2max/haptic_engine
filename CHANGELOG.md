@@ -82,7 +82,7 @@ All notable changes to this project are documented here. The format follows
   pattern, since the engine doesn't report when one ends.
 - Android: `HapticUsage` and `HapticEngine(context, usage)` to choose which of the user's vibration
   settings apply. The default, `Touch`, follows "Touch feedback".
-- Android: published to Maven Central as `dev.codepassion:hapticengine`, with sources and javadoc.
+- Android: published to Maven Central as `io.github.mjn2max:hapticengine`, with sources and javadoc.
 - Release script: checks both platforms, publishes the Android library, pushes the version tag and drafts
   the GitHub release.
 - Public API tracking: `check` fails on unrecorded Android API changes, and iOS pull requests report API

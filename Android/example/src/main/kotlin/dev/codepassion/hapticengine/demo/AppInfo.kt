@@ -10,7 +10,7 @@ object AppInfo {
     const val SOURCE_CODE = "https://github.com/mjn2max/haptic_engine"
 
     /** The line to add to a module's `build.gradle.kts`, for the library this demo was built with. */
-    const val DEPENDENCY = "implementation(\"dev.codepassion:hapticengine:${BuildConfig.LIBRARY_VERSION}\")"
+    const val DEPENDENCY = "implementation(\"io.github.mjn2max:hapticengine:${BuildConfig.LIBRARY_VERSION}\")"
 
     /** Such as "Version 1.0 (1)", from the app's version name and code. */
     fun version(context: Context): String {
