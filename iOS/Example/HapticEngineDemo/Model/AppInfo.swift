@@ -22,6 +22,15 @@ enum AppInfo {
     /// What Xcode's Add Package Dependencies asks for: the repository.
     static let packageURL = sourceCode
 
+    /// The app's privacy policy, for the menu to link to, or `nil` to leave the row out: the demo has none.
+    /// An app built from this code gives its own as `PrivacyPolicyURL` in its Info.plist.
+    static let privacyPolicy = privacyPolicy(from: Bundle.main.infoDictionary)
+
+    static func privacyPolicy(from info: [String: Any]?) -> URL? {
+        guard let text = info?["PrivacyPolicyURL"] as? String, let url = URL(string: text), url.scheme == "https" else { return nil }
+        return url
+    }
+
     // MARK: Reporting an issue
 
     /// A new issue on GitHub, its description started with what a haptics bug depends on: the device, its
@@ -55,7 +64,7 @@ enum AppInfo {
         ---
         Device: \(device)
         System: \(system)
-        Demo app: \(appVersion)
+        App: \(appVersion)
         Haptics: \(isHapticsSupported ? "Supported" : "Not supported")
         """
     }

@@ -24,6 +24,14 @@ struct AppInfoTests {
         #expect(AppInfo.version(from: nil) == "Version –")
     }
 
+    /// The demo has no policy, so the menu leaves the row out unless the app gives a secure address.
+    @Test func linksToAPrivacyPolicyOnlyWhenTheAppGivesOne() {
+        #expect(AppInfo.privacyPolicy == nil)
+        #expect(AppInfo.privacyPolicy(from: ["PrivacyPolicyURL": ""]) == nil)
+        #expect(AppInfo.privacyPolicy(from: ["PrivacyPolicyURL": "http://example.com/privacy"]) == nil)
+        #expect(AppInfo.privacyPolicy(from: ["PrivacyPolicyURL": "https://example.com/privacy"])?.host() == "example.com")
+    }
+
     @Test func reportsAnIssueOnTheRepository() {
         let url = AppInfo.newIssue(body: "Hi & bye")
         #expect(url.absoluteString.hasPrefix("https://github.com/mjn2max/haptic_engine/issues/new?body="))
@@ -37,7 +45,7 @@ struct AppInfoTests {
         #expect(body.hasPrefix("**What happened?**"))
         #expect(body.contains("Device: iPhone15,2"))
         #expect(body.contains("System: iOS 26.0"))
-        #expect(body.contains("Demo app: Version 1.0 (1)"))
+        #expect(body.contains("App: Version 1.0 (1)"))
         #expect(body.contains("Haptics: Not supported"))
     }
 

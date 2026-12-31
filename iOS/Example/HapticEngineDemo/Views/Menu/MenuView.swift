@@ -41,7 +41,7 @@ struct MenuView: View {
                     header
                 } footer: {
                     if !model.isHapticsSupported {
-                        Text("This device has no Taptic Engine, so patterns can't be felt here, but each one still shows how it plays. Try the demo on an iPhone to feel them.")
+                        Text("This device has no Taptic Engine, so patterns can't be felt here, but each one still shows how it plays. Try the app on an iPhone to feel them.")
                     }
                 }
 
@@ -104,6 +104,13 @@ struct MenuView: View {
                     Link(destination: AppInfo.newIssue(isHapticsSupported: model.isHapticsSupported)) {
                         MenuRow("Report an Issue", systemImage: "ladybug.fill", tint: .indigo) {
                             MenuAccessory.external
+                        }
+                    }
+                    if let privacyPolicy = AppInfo.privacyPolicy {
+                        Link(destination: privacyPolicy) {
+                            MenuRow("Privacy Policy", systemImage: "hand.raised.fill", tint: .blue) {
+                                MenuAccessory.external
+                            }
                         }
                     }
                     NavigationLink {

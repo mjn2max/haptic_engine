@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MobileOff
 import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.DropdownMenu
@@ -145,7 +146,7 @@ fun MenuScreen(viewModel: HapticDemoViewModel, onClose: (MenuAction?) -> Unit) {
                 Header(viewModel.isHapticsSupported)
                 if (!viewModel.isHapticsSupported) {
                     Text(
-                        "This device has no vibrator, so patterns can't be felt here, but each one still shows how it plays. Try the demo on a phone to feel them.",
+                        "This device has no vibrator, so patterns can't be felt here, but each one still shows how it plays. Try the app on a phone to feel them.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -174,7 +175,12 @@ fun MenuScreen(viewModel: HapticDemoViewModel, onClose: (MenuAction?) -> Unit) {
                     context.open(AppInfo.newIssue(context, viewModel.isHapticsSupported))
                 }) { External() }
                 RowDivider(inset = 58.dp)
-                MenuRow("License", Icons.Rounded.Description, DemoTint.Purple, onClick = { onClose(MenuAction.ShowLicense) }) { Chevron() }
+                val privacyPolicy = remember { AppInfo.privacyPolicy(context) }
+                if (privacyPolicy != null) {
+                    MenuRow("Privacy Policy", Icons.Rounded.PrivacyTip, DemoTint.Blue, onClick = { context.open(Uri.parse(privacyPolicy)) }) { External() }
+                    RowDivider(inset = 58.dp)
+                }
+                MenuRow("Licenses", Icons.Rounded.Description, DemoTint.Purple, onClick = { onClose(MenuAction.ShowLicense) }) { Chevron() }
             }
             Text(
                 "Made with care by Huy D. · MIT License",

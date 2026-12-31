@@ -179,6 +179,15 @@ class AppInfoTest {
         val body = AppInfo.issueBody("Google Pixel 9", "Android 16 (API 36)", "Version 1.0 (1)", isHapticsSupported = false)
         assertTrue(body.contains("Device: Google Pixel 9"))
         assertTrue(body.contains("System: Android 16 (API 36)"))
+        assertTrue(body.contains("App: Version 1.0 (1)"))
         assertTrue(body.contains("Haptics: Not supported"))
+    }
+
+    @Test
+    fun linksToAPrivacyPolicyOnlyWhenTheAppGivesOne() {
+        assertEquals(null, AppInfo.privacyPolicy(null as String?))
+        assertEquals(null, AppInfo.privacyPolicy(""))
+        assertEquals(null, AppInfo.privacyPolicy("http://example.com/privacy"))
+        assertEquals("https://example.com/privacy", AppInfo.privacyPolicy("https://example.com/privacy"))
     }
 }

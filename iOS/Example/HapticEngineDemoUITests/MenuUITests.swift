@@ -30,6 +30,7 @@ final class MenuUITests: DemoUITestCase {
             XCTAssertTrue(element.exists, "\(row) row")
             XCTAssertTrue(element.isHittable, "\(row) row can be tapped")
         }
+        XCTAssertFalse(menuRow("Privacy Policy").exists, "The demo has no policy to link to")
         XCTAssertTrue(menuActivity.isEnabled, "History opens where haptics play")
     }
 

@@ -298,7 +298,10 @@ private fun SuggestionRow(pattern: HapticPattern, onPlay: () -> Unit) {
     }
 }
 
-/** The licenses of the code the app is built from: only HapticEngine itself. Mirrors `LicensesView.swift`. */
+/**
+ * The licenses of the code the app is built from: HapticEngine itself, and the libraries the Android app ships
+ * with, which are all under the Apache License. `LicensesView.swift` has only the first: iOS has the rest built in.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicenseScreen(onBack: () -> Unit) {
@@ -308,7 +311,7 @@ fun LicenseScreen(onBack: () -> Unit) {
         containerColor = colors.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("License", fontWeight = FontWeight.SemiBold) },
+                title = { Text("Licenses", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
             )
@@ -333,9 +336,30 @@ fun LicenseScreen(onBack: () -> Unit) {
             TextButton(onClick = {
                 runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(AppInfo.SOURCE_CODE))) }
             }) { Text("View on GitHub") }
+
+            GroupHeader("Android libraries", Modifier.semantics { heading() })
+            SelectionContainer(Modifier.groupedCard().padding(16.dp)) {
+                Text(ANDROID_LIBRARIES, style = MaterialTheme.typography.bodyMedium)
+            }
+            val apacheLicense = remember {
+                context.resources.openRawResource(R.raw.apache_license_2_0).bufferedReader().use { it.readText() }.trim('\n')
+            }
+            SelectionContainer(Modifier.groupedCard().padding(16.dp)) {
+                Text(apacheLicense, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            }
         }
     }
 }
+
+/** What `:example:dependencies --configuration releaseRuntimeClasspath` lists. Update it when that gains a project. */
+private val ANDROID_LIBRARIES = """
+    This app includes these libraries, used under the Apache License, Version 2.0, below:
+
+    AndroidX, with Jetpack Compose, Material 3 and Material Icons. Copyright The Android Open Source Project.
+    Kotlin, kotlinx.coroutines, kotlinx.serialization and JetBrains annotations. Copyright JetBrains s.r.o. and contributors.
+    Guava ListenableFuture. Copyright The Guava Authors.
+    JSpecify. Copyright The JSpecify Authors.
+""".trimIndent()
 
 /** The repository's LICENSE file. Update it here if it changes there. */
 private val MIT_LICENSE = """

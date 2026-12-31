@@ -34,6 +34,9 @@ All notable changes to this project are documented here. The format follows
   plays it.
 - Demos: shortcuts for a hardware keyboard: Command-F or Ctrl-F to search, Command-P or Ctrl-P to stop or
   play again, and Command-[ or Esc to go back.
+- Demos: an app built from their code can add a Privacy Policy row to the menu, with `PrivacyPolicyURL` in its
+  Info.plist on iOS or `privacyPolicyUrl` in its manifest's `<meta-data>` on Android. The demos show none.
+- Android demo: the Licenses page lists the libraries the app ships with, and shows the Apache License.
 - iOS demo: a filter panel in place of the filter menu: All, Favorites, Recent, the seven built-in groups and
   the ten pattern families as tiles with their counts, all in sight at once. A sheet on iPhone, a popover on
   iPad.

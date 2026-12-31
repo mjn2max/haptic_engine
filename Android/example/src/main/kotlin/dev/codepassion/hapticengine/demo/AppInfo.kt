@@ -1,6 +1,7 @@
 package dev.codepassion.hapticengine.demo
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 
@@ -24,6 +25,17 @@ object AppInfo {
     }
 
     /**
+     * The app's privacy policy, for the menu to link to, or `null` to leave the row out: the demo has none.
+     * An app built from this code gives its own as `privacyPolicyUrl` in its manifest's `<meta-data>`.
+     */
+    fun privacyPolicy(context: Context): String? {
+        val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+        return privacyPolicy(info.metaData?.getString("privacyPolicyUrl"))
+    }
+
+    fun privacyPolicy(url: String?): String? = url?.takeIf { it.startsWith("https://") }
+
+    /**
      * A new issue on GitHub, its description started with what a haptics bug depends on: the device, its
      * system, the app's version, and whether it has a vibrator. The reporter sees all of it before posting,
      * and can change it.
@@ -44,7 +56,7 @@ object AppInfo {
         |---
         |Device: $device
         |System: $system
-        |Demo app: $appVersion
+        |App: $appVersion
         |Haptics: ${if (isHapticsSupported) "Supported" else "Not supported"}
     """.trimMargin()
 
